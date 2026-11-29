@@ -29,6 +29,16 @@ macOS/Linux 在项目根目录执行 `bash start.sh`。首次源码启动需要�
 
 浏览器访问 http://127.0.0.1:4173 。源码启动默认连接本机 MySQL：`127.0.0.1:3306/cryptobench`，默认用户 `root`，密码由本地 `.vscode/local.env` 中的 `DB_PASSWORD` 提供。可通过 `DB_URL`、`DB_USERNAME`、`DB_PASSWORD` 覆盖。数据库不存在时应用无法启动；空库建表可使用 [mysql-init.sql](database/mysql-init.sql)。普通 Compose 仅启动网站，需要 Docker Agent 测评时使用 [sandbox 配置](docker/README.md)。
 
+浏览器中的“离线测评”入口会把现有 `cryptobench-runner.cmd offline` 包装成受约束的本机操作台：
+
+- `/#/download` 提供 Runner、公开题库、Dockerfile 和本机环境状态。
+- Judge 镜像缺失时，下载页可直接下载已生成的镜像包；有私有评分套件和 Docker 的本机部署也可以从页面生成并导出固定版本 `.tar`。
+- `/#/offline` 检查 Docker、Runner、题库和 Judge 镜像，配置 Agent，启动真实 Docker 测评，并查看只保存在本机的报告。
+- 浏览器不会提交任意命令或路径；后端只启动固定的离线 Runner，并校验任务范围、镜像名和 Agent profile。
+- 本机桥接默认只在 `local` profile 启用。公开部署必须保持 `CRYPTOBENCH_OFFLINE_ENABLED=false`。
+
+页面运行要求网站后端、Node.js 和 Docker 位于同一台本机。普通 Compose 镜像默认不启用该桥接；使用源码 `start.cmd` 启动后可直接访问离线测评页。
+
 两种 Compose 均仅向本机发布端口，sandbox 同样持久化账号、运行和报告。普通用户可直接使用邮箱和密码注册、登录；部署与备份步骤见 [Docker 部署说明](docker/README.md)。
 
 前端 Vue 运行时已随项目放在 `src/main/resources/static/vendor/vue/`，启动网站不需要 Node.js 或 npm。

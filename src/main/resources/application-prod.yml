@@ -13,5 +13,8 @@ server:
   # 反向代理在 TLS 终结后设置 X-Forwarded-*，应用据此识别原始协议与客户端地址。
   forward-headers-strategy: framework
 benchmark:
+  offline:
+    # Never enable host process execution on a public deployment by default.
+    enabled: ${CRYPTOBENCH_OFFLINE_ENABLED:false}
   # 默认要求 HTTPS；仅本机 HTTP 联调时按需覆盖环境变量。
   secure-cookie: ${SECURE_COOKIE:true}

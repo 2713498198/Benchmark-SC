@@ -48,6 +48,8 @@ public class SecurityConfiguration {
                         .requestMatchers("/api/connections", "/api/connections/**").authenticated()
                         .requestMatchers("/api/runner/**").permitAll()
                         .requestMatchers("/api/runners", "/api/runners/**").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/offline/status").permitAll()
+                        .requestMatchers("/api/offline/**").authenticated()
                         .requestMatchers("/api/agent/**", "/api/runs/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/reports", "/api/reports/**").permitAll()
                         .requestMatchers("/api/reports", "/api/reports/**").authenticated()

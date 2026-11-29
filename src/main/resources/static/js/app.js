@@ -5,15 +5,17 @@ import HomePage from './vue/HomePage.js';
 import ResourcesPage from './vue/ResourcesPage.js';
 import ArenaPage from './vue/ArenaPage.js';
 import RunnerPage from './vue/RunnerPage.js';
+import OfflinePage from './vue/OfflinePage.js';
+import DownloadPage from './vue/DownloadPage.js';
 import ReadmePage from './vue/ReadmePage.js';
 import CommunityPage from './vue/CommunityPage.js';
 import LeaderboardPage from './vue/LeaderboardPage.js';
 import {createRunState} from './run-state.js';
 
 const state=reactive({user:null,authReady:false,reports:[],connections:[],customDatasets:[],publicReports:[],activeRun:null,runLogs:[],runNetworkError:'',bootstrapError:''});
-const labels={'/':'首页','/datasets':'测评集','/tools':'测评工具','/leaderboard':'测评榜单','/arena':'PK 竞技','/runner':'本地 Runner'};
+const labels={'/':'首页','/datasets':'测评集','/offline':'离线测评','/tools':'测评工具','/leaderboard':'测评榜单','/arena':'PK 竞技','/runner':'本地 Runner'};
 function parseRoute(){try{const route=decodeURI(location.hash.slice(1)||'/');return route.startsWith('/')?route:'/'+route;}catch{return '/404';}}
-function isProtectedRoute(path){return /^\/(runner|evaluate|arena|workspace|admin)(\/|\?|$)/.test(path);}
+function isProtectedRoute(path){return /^\/(offline|runner|evaluate|arena|workspace|admin)(\/|\?|$)/.test(path);}
 function loginRoute(path){return '/login?redirect='+encodeURIComponent(path);}
 function redirectToLogin(path=parseRoute()){if(!isProtectedRoute(path))return false;const target=loginRoute(path);if(parseRoute()!==target)location.hash=target;return true;}
 async function api(path,options={}){
@@ -33,9 +35,9 @@ function applyBootstrap(boot){bootstrapEpoch++;if(state.user?.id!==boot.user?.id
 async function hydrate(){const epoch=++bootstrapEpoch;try{const boot=await api('/api/bootstrap');if(epoch!==bootstrapEpoch)return false;applyBootstrap(boot);return true;}catch(error){if(epoch===bootstrapEpoch){state.bootstrapError=error.message;state.authReady=true;}return false;}}
 function navigate(path){location.hash=path;}
 
-const App={components:{SvgIcon,HomePage,ResourcesPage,ArenaPage,RunnerPage,ReadmePage,CommunityPage,LeaderboardPage},setup(){
+const App={components:{SvgIcon,HomePage,ResourcesPage,ArenaPage,RunnerPage,OfflinePage,DownloadPage,ReadmePage,CommunityPage,LeaderboardPage},setup(){
  const route=ref(parseRoute()),toastMessage=ref(''),menuOpen=ref(false),dialog=ref(null),modal=reactive({kind:'',title:'',message:'',action:null,entries:[]}),connection=reactive({id:'',name:'',url:'',model:''});let toastTimer;
- const page=computed(()=>{const r=route.value;if(r==='/')return HomePage;if(r==='/runner')return RunnerPage;if(r==='/readme'||r.startsWith('/readme?'))return ReadmePage;if(/^\/(datasets|tools|download|docs)(\/|\?|$)/.test(r))return ResourcesPage;if(/^\/(evaluate|arena|report)(\/|\?|$)/.test(r))return ArenaPage;if(r.startsWith('/leaderboard'))return LeaderboardPage;if(/^\/(login|register|forgot-password|workspace|admin)(\/|\?|$)/.test(r))return CommunityPage;return null;});
+ const page=computed(()=>{const r=route.value;if(r==='/')return HomePage;if(r==='/offline')return OfflinePage;if(r==='/download')return DownloadPage;if(r==='/runner')return RunnerPage;if(r==='/readme'||r.startsWith('/readme?'))return ReadmePage;if(/^\/(datasets|tools|docs)(\/|\?|$)/.test(r))return ResourcesPage;if(/^\/(evaluate|arena|report)(\/|\?|$)/.test(r))return ArenaPage;if(r.startsWith('/leaderboard'))return LeaderboardPage;if(/^\/(login|register|forgot-password|workspace|admin)(\/|\?|$)/.test(r))return CommunityPage;return null;});
  const authPending=computed(()=>!state.authReady&&isProtectedRoute(route.value));
  const active=computed(()=>route.value.split('?')[0]);
  function toast(message){toastMessage.value=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastMessage.value='',3700);}

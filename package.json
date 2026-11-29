@@ -31,6 +31,7 @@
     "test:compose:prod": "node tests/prod-compose-config.mjs",
     "test:compose:sandbox": "node tests/compose-sandbox-smoke.mjs",
     "test:docker-ui": "node tests/docker-ui-browser.mjs",
+    "test:offline-ui": "node tests/offline-ui-browser.mjs",
     "test:report-metrics": "node tests/report-metrics.mjs && node tests/leaderboard-model.mjs && node tests/leaderboard-chart-model.mjs",
     "test:leaderboard-paper": "node tests/leaderboard-paper-browser.mjs",
     "test:home-paper": "node tests/home-paper-browser.mjs",

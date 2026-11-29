@@ -35,6 +35,22 @@ management:
     health:
       show-details: never
 benchmark:
+  offline:
+    # The browser bridge starts a local process. Keep it disabled outside an
+    # explicit local profile and require an authenticated user for every run.
+    enabled: ${CRYPTOBENCH_OFFLINE_ENABLED:false}
+    node-command: ${CRYPTOBENCH_OFFLINE_NODE:node}
+    docker-command: ${CRYPTOBENCH_OFFLINE_DOCKER:docker}
+    runner-cli: ${CRYPTOBENCH_OFFLINE_RUNNER:runner/src/cli.mjs}
+    tasks-path: ${CRYPTOBENCH_OFFLINE_TASKS:src/main/resources/evaluation/cryptobench-sc-v4/4.2.0/tasks.json}
+    public-root: ${CRYPTOBENCH_OFFLINE_PUBLIC_ROOT:src/main/resources/static/data/cryptobench-sc-v4/4.2.0}
+    output-directory: ${CRYPTOBENCH_OFFLINE_OUTPUT:var/offline-results}
+    judge-suite-path: ${CRYPTOBENCH_OFFLINE_JUDGE_SUITE:private/cryptobench-sc-v4/170-20261112}
+    judge-dockerfile: ${CRYPTOBENCH_OFFLINE_JUDGE_DOCKERFILE:docker/offline-judge.Dockerfile}
+    judge-package-directory: ${CRYPTOBENCH_OFFLINE_JUDGE_PACKAGE_DIR:var/offline-packages}
+    judge-image: ${CRYPTOBENCH_OFFLINE_JUDGE_IMAGE:cryptobench-offline-judge:4.2.0}
+    runtime-image: ${CRYPTOBENCH_OFFLINE_RUNTIME_IMAGE:cryptobench-agent-runtime:4.2.0}
+    max-log-bytes: ${CRYPTOBENCH_OFFLINE_MAX_LOG_BYTES:524288}
   docker:
     enabled: ${CRYPTOBENCH_DOCKER_ENABLED:false}
     proxy-image: ${CRYPTOBENCH_DOCKER_PROXY_IMAGE:cryptobench-agent-proxy:local}

@@ -8,6 +8,9 @@ spring:
       maximum-pool-size: 10
       minimum-idle: 2
 benchmark:
+  offline:
+    # Source-based local startup can launch the checked-in Runner with Node.js.
+    enabled: ${CRYPTOBENCH_OFFLINE_ENABLED:true}
   v4:
     # 本地完整题库已放在 gitignored 的 private 目录；生产部署应显式覆盖。
     suite-root: ${CRYPTOBENCH_V4_SUITE_ROOT:./private/v4-suite}

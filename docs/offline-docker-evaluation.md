@@ -2,6 +2,28 @@
 
 离线模式只使用用户本机磁盘上的题库、评测器镜像和 Agent 镜像。它不访问 Benchmark 网站，不会领取服务器任务，也不会上传过程或报告。
 
+## 网站入口
+
+使用源码运行网站后：
+
+1. 打开 `http://127.0.0.1:4173/#/download` 检查 Runner、Docker、题库和 Judge 镜像状态。
+2. 登录后打开 `http://127.0.0.1:4173/#/offline`。
+3. 页面调用同一个 `cryptobench-runner.cmd offline` 入口，不另实现一套评分逻辑。
+4. 运行日志、运行清单和 `report.json` / `report.md` 写入 `var/offline-results/<user>/<run-id>/`。
+
+页面只接受 Agent profile JSON 和预定义运行选项；本地可执行文件、题库路径和结果目录由服务端配置决定。任何前置条件缺失都会阻止启动，并显示具体原因。
+
+本地 Judge 镜像缺失时，下载页提供两种处理方式：
+
+- 网站已生成该版本镜像包时，直接下载 `cryptobench-offline-judge-4.2.0.tar`，无需接触私有评分源码。
+- 当前部署有权访问私有评分套件且 Docker 可用时，点击“生成 Judge 镜像包”。后台会固定使用 `docker/offline-judge.Dockerfile` 构建并导出 `.tar`，页面提供构建日志、SHA-256 和导入命令。
+
+下载完成后在本机执行：
+
+```powershell
+docker load -i .\cryptobench-offline-judge-4.2.0.tar
+```
+
 ## 公平性边界
 
 离线包内的题库、预期答案和验证器位于用户自己的电脑。具备管理员权限和镜像解包能力的用户仍可能读取评分材料。因此离线模式可以统一运行环境、固定版本并阻止无意联网，但不能像线上服务端评分那样提供不可篡改的防作弊保证。
