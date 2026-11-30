@@ -119,6 +119,7 @@ def main() -> int:
         shutil.copy2(ROOT / "runner/examples/offline-deepseek-harness.json", stage / "offline-deepseek-harness.json")
         shutil.copy2(ROOT / "docker/offline-agent-base.Dockerfile", stage / "offline-agent-base.Dockerfile")
         shutil.copy2(ROOT / "docs/offline-docker-evaluation.md", stage / "README.md")
+        shutil.copy2(ROOT / "src/main/resources/static/downloads/offline/QUICKSTART.md", stage / "QUICKSTART.md")
         judge_dir = stage / "offline-judge"
         judge_dir.mkdir(parents=True)
         shutil.copy2(ROOT / "docker/offline-judge.Dockerfile", judge_dir / "Dockerfile")

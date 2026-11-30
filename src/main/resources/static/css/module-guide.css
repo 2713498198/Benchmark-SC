@@ -1,0 +1,20 @@
+.module-header-actions{display:grid;gap:9px;width:324px;flex:0 0 324px}
+.module-guide-card{display:grid;grid-template-columns:42px minmax(0,1fr) 18px;align-items:center;gap:12px;min-height:92px;padding:14px 15px;border:1px solid #bfd5ef;border-radius:14px;background:linear-gradient(135deg,#edf6ff 0%,#fff 74%);color:var(--ink);box-shadow:0 9px 24px rgba(24,73,133,.07);transition:border-color .18s,box-shadow .18s,transform .18s}
+.module-guide-card:hover{border-color:#88b8ee;box-shadow:0 12px 28px rgba(24,73,133,.11);transform:translateY(-1px)}
+.module-guide-card:focus-visible{outline:3px solid rgba(47,124,246,.28);outline-offset:2px}
+.module-guide-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:11px;background:#dcecff;color:#1b65bd}
+.module-guide-copy{display:grid;min-width:0;gap:2px}
+.module-guide-kicker{font-size:10px;font-weight:700;color:#2571c7;letter-spacing:.08em}
+.module-guide-copy strong{font-size:14px;line-height:1.4}
+.module-guide-copy small{font-size:10px;line-height:1.55;color:#64758b;overflow-wrap:anywhere}
+.module-guide-arrow{color:#3d79bd}
+.module-header-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.module-header-buttons .btn{width:100%;padding-left:12px;padding-right:12px}
+@media(max-width:900px){
+ .module-header-actions{width:100%;flex-basis:auto;max-width:440px}
+}
+@media(max-width:640px){
+ .module-guide-card{grid-template-columns:38px minmax(0,1fr) 16px;padding:13px}
+ .module-guide-icon{width:38px;height:38px}
+ .module-header-buttons{grid-template-columns:1fr}
+}

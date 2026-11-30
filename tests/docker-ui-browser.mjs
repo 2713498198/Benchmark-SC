@@ -22,8 +22,12 @@ try{
   const runtimeResponse=page.waitForResponse(response=>response.url().endsWith('/api/agent/runtime'));
   await page.goto(base+'/#/evaluate?new=1');
   await page.waitForLoadState('networkidle');
-  await page.locator('#execution-source').selectOption('docker');
   const runtime=await (await runtimeResponse).json();
+  const dockerSource=page.locator('[data-execution-source="docker"]');
+  await dockerSource.waitFor();
+  await page.waitForFunction(()=>!document.querySelector('[data-execution-source="docker"]')?.disabled);
+  await dockerSource.check();
+  assert.equal(await dockerSource.isChecked(),true);
   await page.locator('#docker-image').waitFor();
   assert.equal(await page.locator('[aria-label="Agent 服务地址"]').count(),0);
   assert.match(await page.locator('.callout').first().innerText(),/Docker/);

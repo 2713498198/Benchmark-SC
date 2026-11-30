@@ -5,6 +5,7 @@
 .offline-page-heading>div:first-child{max-width:790px}
 .offline-page-heading h1{font-size:42px;font-weight:700;letter-spacing:-.035em;margin:12px 0 8px}
 .offline-page-heading p{max-width:760px;font-size:15px;line-height:1.8}
+.offline-entry-note{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;margin:-8px 0 22px;border:1px solid #dbe5f0;border-radius:12px;background:#dbe5f0;overflow:hidden}.offline-entry-note>div{display:grid;gap:4px;min-width:0;padding:14px 16px;background:#f8fbff}.offline-entry-note strong{font-size:12px;color:var(--ink)}.offline-entry-note span{font-size:11px;line-height:1.65;color:#61758c}.offline-entry-note code{font-size:10px}
 .local-boundary{display:inline-flex;align-items:center;gap:7px;min-height:30px;padding:4px 10px;border:1px solid #cfe1fb;border-radius:8px;background:#edf5ff;color:#215ca8;font-size:12px;font-weight:650}
 .offline-alert{margin-bottom:18px}
 .offline-alert .text-link{margin-left:10px}
@@ -190,8 +191,7 @@
 @media(max-width:640px){
  .offline-page,.download-page{padding-top:28px;padding-bottom:58px}
  .offline-page-heading h1{font-size:29px}
- .offline-page-heading .header-actions{width:100%}
- .offline-page-heading .header-actions .btn{flex:1}
+ .offline-entry-note{grid-template-columns:1fr}
  .offline-health-strip{grid-template-columns:1fr}
  .offline-health-intro{grid-column:auto}
  .offline-health-item+.offline-health-item{border-left:0;border-top:1px solid #e8edf4}
