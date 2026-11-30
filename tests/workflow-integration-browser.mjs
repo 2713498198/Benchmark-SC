@@ -18,8 +18,8 @@ const suffix=randomUUID().slice(0,8);
 const account={name:'集成测试用户',email:`workflow-${suffix}@example.com`,password:'workflow-test-password'};
 
 async function go(route){
-  await page.goto(base+'/#'+route);
-  await page.waitForLoadState('networkidle');
+  await page.goto(base+'/#'+route,{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(expected=>document.querySelector('#main')?.dataset.route===expected,route);
   await page.locator('#main h1').first().waitFor();
 }
 
@@ -69,6 +69,9 @@ try{
   assert.equal(await page.locator('#recovery-code').count(),0);
   assert.deepEqual(errors,[]);
   console.log('PASS isolated email/password registration, session persistence, logout/login, forgotten-password entry and removed account administration UI.');
+}catch(error){
+  await page.screenshot({path:'target/workflow-integration-failure.png',fullPage:true}).catch(()=>{});
+  throw error;
 }finally{
   await browser.close();
 }
