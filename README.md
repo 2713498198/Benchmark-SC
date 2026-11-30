@@ -37,7 +37,9 @@ macOS/Linux 在项目根目录执行 `bash start.sh`。首次源码启动需要�
 - 浏览器不会提交任意命令或路径；后端只启动固定的离线 Runner，并校验任务范围、镜像名和 Agent profile。
 - 本机桥接默认只在 `local` profile 启用。公开部署必须保持 `CRYPTOBENCH_OFFLINE_ENABLED=false`。
 
-页面运行要求网站后端、Node.js 和 Docker 位于同一台本机。普通 Compose 镜像默认不启用该桥接；使用源码 `start.cmd` 启动后可直接访问离线测评页。
+页面运行要求网站后端、Node.js 和 Docker 位于同一台本机。源码 `start.cmd` 和
+`compose.sandbox.yaml` 的 sandbox profile 都会提供完整 Linux Runner；普通 Compose
+镜像不挂载 Docker socket，因此不会开放本机进程桥接。
 
 两种 Compose 均仅向本机发布端口，sandbox 同样持久化账号、运行和报告。普通用户可直接使用邮箱和密码注册、登录；部署与备份步骤见 [Docker 部署说明](docker/README.md)。
 
@@ -236,6 +238,15 @@ Codex、DeepSeek Harness 等不提供 HTTP 服务的本地 Agent 可通过 Runne
 ```
 
 离线模式不会访问网站，也不会把过程或报告上传服务器。完整离线执行要求 `network: none`；需要云端模型 API 时必须显式添加 `--allow-network`，此时仅能称为本地执行、本地评分。
+
+生成包含真实 Judge 套件的完整离线包：
+
+```powershell
+npm.cmd run build:offline
+```
+
+输出位于 `target/offline-package/`。默认拒绝生成不含 Judge 的公开题库体验包；仅做界面或
+环境验收时才使用 `npm.cmd run build:offline:public-only`。
 
 V4 维护者包解压到私有目录后，`scripts/import-v4-release.py` 会校验 public 与 judge 的 SHA-256 对应关系、170 个任务 ID、隐藏 Oracle、路由和验证器，并生成 `4.2.0` 公开目录、私有评分目录和 `private/v4-suite`。私有目录必须位于静态资源目录之外；校验输出不包含隐藏答案。
 

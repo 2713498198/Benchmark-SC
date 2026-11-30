@@ -18,6 +18,7 @@ public record OfflineEvaluationProperties(
         String tasksPath,
         String publicRoot,
         String outputDirectory,
+        String hostOutputDirectory,
         String judgeSuitePath,
         String judgeDockerfile,
         String judgePackageDirectory,
@@ -49,8 +50,12 @@ public record OfflineEvaluationProperties(
         return text(outputDirectory, "var/offline-results");
     }
 
+    public String hostOutputDirectoryOrDefault() {
+        return text(hostOutputDirectory, "");
+    }
+
     public String judgeSuitePathOrDefault() {
-        return text(judgeSuitePath, "private/cryptobench-sc-v4/170-20261112");
+        return text(judgeSuitePath, "private/v4-suite");
     }
 
     public String judgeDockerfileOrDefault() {

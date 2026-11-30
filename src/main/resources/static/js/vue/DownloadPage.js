@@ -119,7 +119,7 @@ export default {
    <template v-else>
     <p>当前网站尚未生成完整 ZIP。你仍可直接使用已下载在本机的题库、Runner 与 Docker 镜像运行。</p>
     <a class="btn wide" :href="app.state.user?'#/offline':'#/login?redirect=%2Foffline'">{{app.state.user?'打开本机运行台':'登录后使用现有环境'}}</a>
-    <p class="inline-note">维护者可在源码目录生成包：<code>python scripts/build-offline-package.py --suite private/cryptobench-sc-v4/170-20261112</code></p>
+    <p class="inline-note">维护者可在源码目录生成包：<code>python scripts/build-offline-package.py --suite private/v4-suite</code></p>
    </template>
   </aside>
  </section>
@@ -143,6 +143,8 @@ export default {
    <a :href="app.state.user?'/api/runners/download':'#/login?redirect=%2Fdownload'" download><SvgIcon name="download" :size="18"/><span><strong>Runner 便携包</strong><small>Windows x64 · 已包含 Node</small></span></a>
    <a href="data/cryptobench-sc-v4/4.2.0/public-tasks.zip" download><SvgIcon name="layers" :size="18"/><span><strong>公开题库</strong><small>CryptoBench-SC V4.2 · 170 道题</small></span></a>
    <a href="downloads/offline/offline-agent-base.Dockerfile" download><SvgIcon name="cube" :size="18"/><span><strong>标准 Agent 基础镜像</strong><small>固定语言、求解器与资源边界</small></span></a>
+   <a href="downloads/offline/offline-claude-code.Dockerfile" download><SvgIcon name="terminal" :size="18"/><span><strong>Claude Code 镜像模板</strong><small>固定 CLI 版本 · 云端模型需明确联网</small></span></a>
+   <a href="downloads/offline/offline-deepseek-harness.json" download><SvgIcon name="terminal" :size="18"/><span><strong>DeepSeek Harness 配置</strong><small>替换镜像与非交互命令后接入</small></span></a>
    <a href="downloads/offline/offline-judge.Dockerfile" download><SvgIcon name="shield" :size="18"/><span><strong>Judge Dockerfile</strong><small>用于构建本地评分镜像</small></span></a>
    <a v-if="status?.judgePackage?.ready&&app.state.user" :href="status.judgePackage.downloadPath" download><SvgIcon name="download" :size="18"/><span><strong>Judge 镜像包</strong><small>{{status.judgePackage.filename}} · {{bytes(status.judgePackage.bytes)}}</small></span></a>
   </div>

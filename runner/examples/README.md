@@ -4,6 +4,10 @@
 - `codex-deepseek.json`：使用 Codex CLI 的自定义 DeepSeek provider。
 - `generic-cli-agent.json`：通用单 Agent 模板，需替换可执行文件、参数和输出格式。
 - `multi-agent.json`：在同一个 Runner 中声明多个 CLI Agent。
+- `offline-codex.Dockerfile`：固定版本 Codex CLI 的离线沙箱镜像模板。
+- `offline-claude-code.Dockerfile` / `offline-claude-code.json`：固定版本 Claude Code 镜像与配置。
+- `offline-deepseek-harness.json`：DeepSeek Harness 非交互入口模板。
+- `offline-agent.json`：用户自研 Docker Agent 的通用模板。
 
 复制并修改配置后先运行：
 

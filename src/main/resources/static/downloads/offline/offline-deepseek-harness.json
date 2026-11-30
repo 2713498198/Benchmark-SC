@@ -1,0 +1,13 @@
+{
+  "name": "DeepSeek Harness (pinned image)",
+  "model": "deepseek-harness",
+  "version": "replace-with-pinned-harness-version",
+  "adapter": "docker-command",
+  "image": "cryptobench-agent-deepseek-harness:4.2.0",
+  "command": "replace-with-deepseek-harness-noninteractive-command",
+  "args": [],
+  "stdin": "prompt",
+  "output": "jsonl",
+  "network": "bridge",
+  "timeoutSeconds": 600
+}

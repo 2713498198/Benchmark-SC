@@ -68,6 +68,11 @@ def main() -> int:
         default=ROOT / "src/main/resources/static/data/cryptobench-sc-v4/4.2.0",
     )
     parser.add_argument("--suite", type=Path, help="private judge suite copied into the judge image context")
+    parser.add_argument(
+        "--allow-incomplete",
+        action="store_true",
+        help="allow a public-only package that cannot score workspace-validator tasks",
+    )
     parser.add_argument("--output-dir", type=Path, default=ROOT / "target" / "offline-package")
     parser.add_argument("--source-commit")
     args = parser.parse_args()
@@ -78,6 +83,11 @@ def main() -> int:
         raise SystemExit(f"Tasks file not found: {tasks}")
     if not public_root.is_dir():
         raise SystemExit(f"Public root not found: {public_root}")
+    if not args.suite and not args.allow_incomplete:
+        raise SystemExit(
+            "A complete offline package requires --suite. "
+            "Pass --allow-incomplete only when intentionally producing a public-only package."
+        )
     catalog = json.loads(tasks.read_text(encoding="utf-8"))
     version = str(catalog.get("version") or "unknown")
     output_dir = args.output_dir.resolve()
@@ -104,6 +114,9 @@ def main() -> int:
         )
         shutil.copy2(ROOT / "runner/examples/offline-agents.json", stage / "offline-agents.json")
         shutil.copy2(ROOT / "runner/examples/offline-codex.Dockerfile", stage / "offline-codex.Dockerfile")
+        shutil.copy2(ROOT / "runner/examples/offline-claude-code.Dockerfile", stage / "offline-claude-code.Dockerfile")
+        shutil.copy2(ROOT / "runner/examples/offline-claude-code.json", stage / "offline-claude-code.json")
+        shutil.copy2(ROOT / "runner/examples/offline-deepseek-harness.json", stage / "offline-deepseek-harness.json")
         shutil.copy2(ROOT / "docker/offline-agent-base.Dockerfile", stage / "offline-agent-base.Dockerfile")
         shutil.copy2(ROOT / "docs/offline-docker-evaluation.md", stage / "README.md")
         judge_dir = stage / "offline-judge"
@@ -116,7 +129,7 @@ def main() -> int:
             shutil.copytree(suite, judge_dir / "suite", dirs_exist_ok=True)
         else:
             (judge_dir / "README.txt").write_text(
-                "Private judge suite was not included. Add suite/ before building the judge image.\n",
+                "Private judge suite was not included. This package cannot produce local scores.\n",
                 encoding="utf-8",
             )
 

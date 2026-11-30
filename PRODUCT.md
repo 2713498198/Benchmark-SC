@@ -35,7 +35,7 @@ CryptoBench 用固定题库、固定 Docker 运行环境和固定评分器比较
 - 现有离线 Runner：`runner/src/offline/cli.mjs`
 - 离线打包脚本：`scripts/build-offline-package.py`
 - 公开题库：`src/main/resources/evaluation/cryptobench-sc-v4/4.2.0/tasks.json`
-- 私有 V4 评分套件：`private/cryptobench-sc-v4/170-20261112`
+- 私有 V4 评分套件：`private/v4-suite`
 - 现有网站视觉系统：`src/main/resources/static/css/base.css` 与 `resources.css`
 
 ## Product Principles

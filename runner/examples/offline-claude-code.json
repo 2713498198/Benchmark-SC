@@ -1,0 +1,19 @@
+{
+  "name": "Claude Code (pinned image)",
+  "model": "claude-code",
+  "version": "replace-with-pinned-cli-version",
+  "adapter": "docker-command",
+  "image": "cryptobench-agent-claude-code:4.2.0",
+  "command": "claude",
+  "args": [
+    "--print",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--dangerously-skip-permissions"
+  ],
+  "stdin": "prompt",
+  "output": "jsonl",
+  "network": "bridge",
+  "timeoutSeconds": 600
+}

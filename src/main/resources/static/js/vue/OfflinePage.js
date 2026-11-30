@@ -64,6 +64,7 @@ export default {
    {key:'docker',label:'Docker Engine',ok:!!status.value?.docker?.available,value:status.value?.docker?.available?'已连接':'未连接',note:status.value?.docker?.message||'需要 Docker Desktop 或 Docker Engine'},
    {key:'runner',label:'离线 Runner',ok:!!status.value?.runner?.available,value:status.value?.runner?.version?'v'+status.value.runner.version:'未找到',note:status.value?.runner?.message||'需要 Node.js 与 Runner 源码'},
    {key:'suite',label:'题库与附件',ok:!!status.value?.suite?.available,value:status.value?.suite?.tasks?`${status.value.suite.tasks} 题`:'不完整',note:`CryptoBench-SC V${status.value?.suite?.version||'4.2.0'}`},
+   {key:'hostmount',label:'宿主机路径',ok:status.value?.hostMount?.available!==false,value:status.value?.hostMount?.available===false?'映射失败':'已就绪',note:status.value?.hostMount?.message||'结果目录与 Docker daemon 可见路径一致'},
    {key:'judge',label:'本地 Judge 镜像',ok:!!status.value?.images?.judgeAvailable,value:status.value?.images?.judgeAvailable?'已导入':'未导入',note:status.value?.images?.judge||'cryptobench-offline-judge:4.2.0'}
   ]);
   const blocker=computed(()=>{

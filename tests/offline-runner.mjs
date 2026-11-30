@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {buildDockerArgs,normalizeDockerProfile} from '../runner/src/offline/docker-agent.mjs';
 import {evaluateTask} from '../runner/src/offline/evaluator.mjs';
+import {hostPathFor} from '../runner/src/offline/paths.mjs';
+import {selectTasks} from '../runner/src/offline/selection.mjs';
 
 const response = answer => ({status:'completed',artifact:{answer},evidence:[]});
 
@@ -66,5 +68,17 @@ assert.ok(args.includes('task-1'));
 assert.ok(args.includes('AGENT_TOKEN'));
 assert.ok(!args.includes('secret-value'),'credentials must not appear in Docker arguments');
 assert.match(args.find(value=>value.startsWith('type=bind,source=')),/target=\/workspace/);
+
+const tasks=Array.from({length:12},(_,index)=>({id:`task-${index+1}`}));
+const first=selectTasks(tasks,'sample',5,42).map(task=>task.id);
+const repeated=selectTasks(tasks,'sample',5,42).map(task=>task.id);
+assert.deepEqual(first,repeated);
+assert.notDeepEqual(first,selectTasks(tasks,'sample',5,43).map(task=>task.id));
+assert.deepEqual(selectTasks(tasks,'full',5,42),tasks);
+
+assert.equal(
+  hostPathFor('/app/var/offline-results/run/task','/app/var/offline-results','D:\\project\\var\\offline-results'),
+  'D:/project/var/offline-results/run/task',
+);
 
 console.log('offline Docker runner tests passed');

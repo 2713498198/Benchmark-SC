@@ -16,7 +16,8 @@ RUN apt-get update \
        z3-solver==4.15.3.0 \
     && rm -rf /var/lib/apt/lists/*
 
-RUN useradd --create-home --uid 1000 agent \
+RUN groupmod --new-name agent node \
+    && usermod --login agent --home /home/agent --move-home node \
     && mkdir -p /workspace \
     && chown -R agent:agent /workspace
 

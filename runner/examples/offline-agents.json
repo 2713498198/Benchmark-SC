@@ -35,6 +35,38 @@
       "output": "json",
       "network": "none",
       "timeoutSeconds": 300
+    },
+    {
+      "name": "Claude Code (pinned image)",
+      "model": "claude-code",
+      "version": "replace-with-pinned-cli-version",
+      "adapter": "docker-command",
+      "image": "cryptobench-agent-claude-code:4.2.0",
+      "command": "claude",
+      "args": [
+        "--print",
+        "--output-format",
+        "stream-json",
+        "--verbose",
+        "--dangerously-skip-permissions"
+      ],
+      "stdin": "prompt",
+      "output": "jsonl",
+      "network": "bridge",
+      "timeoutSeconds": 600
+    },
+    {
+      "name": "DeepSeek Harness (pinned image)",
+      "model": "deepseek-harness",
+      "version": "replace-with-pinned-harness-version",
+      "adapter": "docker-command",
+      "image": "cryptobench-agent-deepseek-harness:4.2.0",
+      "command": "replace-with-deepseek-harness-noninteractive-command",
+      "args": [],
+      "stdin": "prompt",
+      "output": "jsonl",
+      "network": "bridge",
+      "timeoutSeconds": 600
     }
   ]
 }
