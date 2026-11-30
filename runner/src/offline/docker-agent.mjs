@@ -61,7 +61,8 @@ export async function runDockerAgent(profile, request, workspace, options = {}) 
     model: String(request.model || config.model || ''),
     workspace: config.workdir,
   };
-  const args = buildDockerArgs(config, request, workspace, replacements);
+  const args = buildDockerArgs(config, request, workspace, replacements,
+    options.workspaceMountSource);
   const secretValues = Object.entries(config.env)
     .filter(([key, value]) => /TOKEN|KEY|SECRET|PASSWORD|AUTH/i.test(key) && String(value).length >= 6)
     .map(([, value]) => String(value));
@@ -100,8 +101,8 @@ export async function runDockerAgent(profile, request, workspace, options = {}) 
   return safeResponse;
 }
 
-export function buildDockerArgs(config, request, workspace, replacements = {}) {
-  const mount = `type=bind,source=${workspace.replaceAll('\\','/')},target=/workspace`;
+export function buildDockerArgs(config, request, workspace, replacements = {}, mountSource = workspace) {
+  const mount = `type=bind,source=${String(mountSource).replaceAll('\\','/')},target=/workspace`;
   const args = [
     'run','--rm','-i',
     '--network',config.network,

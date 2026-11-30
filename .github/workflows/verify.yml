@@ -108,6 +108,16 @@ jobs:
       - name: Verify report and PK metrics through real APIs and browser
         run: npm run test:workflow:integration
 
+      - name: Upload browser workflow diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-workflow-diagnostics
+          path: |
+            target/workflow-integration-*/server.log
+            target/workflow-integration-failure.png
+          if-no-files-found: warn
+
       - name: Verify source launcher
         run: node tests/source-start.mjs
 

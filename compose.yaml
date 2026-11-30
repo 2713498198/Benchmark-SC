@@ -15,6 +15,7 @@ services:
       DB_USERNAME: sa
       DB_PASSWORD: ""
       CRYPTOBENCH_DOCKER_ENABLED: "false"
+      CRYPTOBENCH_OFFLINE_HOST_OUTPUT: "${CRYPTOBENCH_OFFLINE_HOST_OUTPUT:-}"
       CRYPTOBENCH_RUNNER_DOWNLOAD_DIR: /app/runner-package
       CRYPTOBENCH_INSTANCE_ID: "${CRYPTOBENCH_INSTANCE_ID:-${COMPOSE_PROJECT_NAME:-cryptobench-compose}}"
       CRYPTOBENCH_GATEWAY_ENABLED: "${CRYPTOBENCH_GATEWAY_ENABLED:-false}"
@@ -36,6 +37,7 @@ services:
     volumes:
       - ${CRYPTOBENCH_DATA_DIR:-./var}:/app/var
       - "${CRYPTOBENCH_RUNNER_PACKAGE_HOST_DIR:-./target/runner-package}:/app/runner-package"
+      - "${CRYPTOBENCH_OFFLINE_PACKAGE_HOST_DIR:-./target/offline-package}:/app/target/offline-package:ro"
       - "${CRYPTOBENCH_V4_SUITE_HOST_DIR:-./private/v4-suite}:/app/private/v4-suite:ro"
     healthcheck:
       test: ["CMD", "wget", "--spider", "--quiet", "http://127.0.0.1:4173/actuator/health"]

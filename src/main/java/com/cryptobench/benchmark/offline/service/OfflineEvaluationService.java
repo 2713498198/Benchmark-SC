@@ -99,11 +99,13 @@ public class OfflineEvaluationService {
      */
     public synchronized ObjectNode status(BenchmarkUser user) {
         ToolStatus tools = currentTools();
+        String hostOutputRoot = hostOutputRoot(tools);
         ObjectNode result = mapper.createObjectNode();
         result.put("enabled", properties.enabled());
         result.put("available", properties.enabled() && tools.runnerAvailable()
                 && tools.dockerAvailable() && tasksReady() && Files.isDirectory(publicRoot)
-                && tools.images().contains(properties.judgeImageOrDefault()));
+                && tools.images().contains(properties.judgeImageOrDefault())
+                && (!containerized() || hostOutputRoot != null));
         result.put("localOnly", true);
         result.put("offlineCommand", "cryptobench-runner.cmd offline");
 
@@ -137,6 +139,14 @@ public class OfflineEvaluationService {
         storage.put("available", storageReady());
         storage.put("directory", userRoot(user).toString());
         storage.put("maxLogBytes", properties.maxLogBytesOrDefault());
+
+        ObjectNode hostMount = result.putObject("hostMount");
+        hostMount.put("required", containerized());
+        hostMount.put("available", !containerized() || hostOutputRoot != null);
+        hostMount.put("directory", hostOutputRoot);
+        hostMount.put("message", !containerized() ? "Runner 直接运行在宿主机"
+                : hostOutputRoot != null ? "已映射 Docker 宿主机结果目录"
+                : "无法把容器内结果目录映射到 Docker 宿主机");
 
         PackageInfo packageInfo = packageInfo();
         ObjectNode offlinePackage = result.putObject("offlinePackage");
@@ -207,6 +217,11 @@ public class OfflineEvaluationService {
         if (!tools.dockerAvailable()) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, tools.dockerMessage());
         }
+        String hostOutputRoot = hostOutputRoot(tools);
+        if (containerized() && hostOutputRoot == null) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "无法映射容器内结果目录到 Docker 宿主机；请设置 CRYPTOBENCH_OFFLINE_HOST_OUTPUT");
+        }
         if (!tools.images().contains(judgeImage)) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
                     "本机尚未导入 Judge 镜像：" + judgeImage);
@@ -232,6 +247,11 @@ public class OfflineEvaluationService {
         if (!runRoot.startsWith(userRoot)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "运行目录无效");
         }
+        String runHostOutputRoot = mapHostPath(runRoot, outputRoot, hostOutputRoot);
+        if (containerized() && runHostOutputRoot == null) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "无法映射本次运行目录到 Docker 宿主机");
+        }
         try {
             Files.createDirectories(runRoot.resolve("config"));
             Files.writeString(runRoot.resolve("config/agent.json"),
@@ -253,6 +273,10 @@ public class OfflineEvaluationService {
         command.add(runRoot.resolve("config/agent.json").toString());
         command.add("--judge-image");
         command.add(judgeImage);
+        if (runHostOutputRoot != null) {
+            command.add("--host-output-root");
+            command.add(runHostOutputRoot);
+        }
         command.add("--scope");
         command.add(scope);
         command.add("--seed");
@@ -749,6 +773,49 @@ public class OfflineEvaluationService {
         return cachedTools;
     }
 
+    private String hostOutputRoot(ToolStatus tools) {
+        String configured = properties.hostOutputDirectoryOrDefault();
+        if (!configured.isBlank()) return configured;
+        if (!containerized() || !tools.dockerAvailable()) return null;
+        String hostname = System.getenv("HOSTNAME");
+        if (hostname == null || hostname.isBlank()) return null;
+        CommandResult inspect = probe(List.of(properties.dockerCommandOrDefault(),
+                "inspect", "--format", "{{json .Mounts}}", hostname));
+        if (!inspect.ok()) return null;
+        try {
+            JsonNode mounts = mapper.readTree(inspect.output());
+            if (!mounts.isArray()) return null;
+            for (JsonNode mount : mounts) {
+                String source = mount.path("Source").asText("");
+                String destinationText = mount.path("Destination").asText("");
+                if (source.isBlank() || destinationText.isBlank()) continue;
+                Path destination = Path.of(destinationText).toAbsolutePath().normalize();
+                if (!outputRoot.startsWith(destination)) continue;
+                Path relative = destination.relativize(outputRoot);
+                String suffix = relative.toString().replace('\\', '/');
+                String prefix = source.replace('\\', '/').replaceAll("/+$", "");
+                return suffix.isBlank() ? prefix : prefix + "/" + suffix;
+            }
+        } catch (IOException ignored) {
+            return null;
+        }
+        return null;
+    }
+
+    static String mapHostPath(Path localPath, Path localRoot, String hostRoot) {
+        if (hostRoot == null || hostRoot.isBlank()) return null;
+        Path normalized = localPath.toAbsolutePath().normalize();
+        Path normalizedRoot = localRoot.toAbsolutePath().normalize();
+        if (!normalized.startsWith(normalizedRoot)) return null;
+        String suffix = normalizedRoot.relativize(normalized).toString().replace('\\', '/');
+        String prefix = hostRoot.replace('\\', '/').replaceAll("/+$", "");
+        return suffix.isBlank() ? prefix : prefix + "/" + suffix;
+    }
+
+    private boolean containerized() {
+        return Files.isRegularFile(Path.of("/.dockerenv"));
+    }
+
     private CommandResult probe(List<String> command) {
         try {
             Process process = new ProcessBuilder(command)
@@ -797,7 +864,6 @@ public class OfflineEvaluationService {
             int buildExit = runJudgeCommand(build, "building", "正在构建 Judge 镜像", List.of(
                     properties.dockerCommandOrDefault(), "build",
                     "--pull=false",
-                    "--progress=plain",
                     "--file", context.resolve("Dockerfile").toString(),
                     "--tag", properties.judgeImageOrDefault(),
                     context.toString()), Duration.ofMinutes(30));

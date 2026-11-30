@@ -4,6 +4,8 @@ import {dirname,join,resolve} from 'node:path';
 import {dockerImageMetadata,dockerVersion} from './docker-process.mjs';
 import {normalizeDockerProfile,runDockerAgent} from './docker-agent.mjs';
 import {evaluateTask} from './evaluator.mjs';
+import {hostPathFor} from './paths.mjs';
+import {selectTasks} from './selection.mjs';
 
 export async function runOffline(args = {}) {
   if (args.help) {
@@ -22,6 +24,8 @@ export async function runOffline(args = {}) {
   const judgeImage=String(args['judge-image'] || 'cryptobench-offline-judge:4.2.0');
   const publicRoot=resolve(String(args['public-root'] || dirname(tasksPath)));
   const keepWorkspace=Boolean(args['keep-workspace']);
+  const hostOutputRoot=String(args['host-output-root']
+    || process.env.CRYPTOBENCH_OFFLINE_HOST_OUTPUT_ROOT || '');
 
   const catalog=await loadJson(tasksPath);
   if (!Array.isArray(catalog.tasks) || !catalog.tasks.length) throw new Error('题库文件没有 tasks 数组');
@@ -40,7 +44,7 @@ export async function runOffline(args = {}) {
       && !args['allow-nonstandard-runtime']) {
     throw new Error('Agent 镜像未继承 CryptoBench 标准运行环境；如需跳过检查，请显式添加 --allow-nonstandard-runtime');
   }
-  const selected=catalog.tasks.slice(0,Math.max(1,Math.min(limit,catalog.tasks.length)));
+  const selected=selectTasks(catalog.tasks,scope,limit,seed);
   const runId='offline_'+randomUUID();
   const runRoot=join(outputRoot,runId);
   const workspacesRoot=join(runRoot,'workspaces');
@@ -86,11 +90,13 @@ export async function runOffline(args = {}) {
     try {
       const response=await runDockerAgent(profile,request,workspace,{
         onProgress:message => console.log(`任务进度：${task.id} · ${message}`),
+        workspaceMountSource:hostPathFor(workspace,outputRoot,hostOutputRoot),
       });
       const verification=await evaluateTask(task,response,{
         evaluatorVersion:catalog.evaluatorVersion,
         judgeImage,
         runRoot:runRootTask,
+        mountSource:hostPathFor(runRootTask,outputRoot,hostOutputRoot),
         validationTimeoutSeconds:180,
       });
       item.status=verification.status;
@@ -240,6 +246,7 @@ function printUsage() {
   --public-root DIR          公开题面和附件根目录
   --judge-image IMAGE        本地工作区验证器镜像
   --keep-workspace           保留每题工作区
+  --host-output-root DIR     Docker 宿主机上的结果目录（容器内运行 Runner 时使用）
   --agent NAME               多 Agent 配置中指定 profile
   --allow-nonstandard-runtime 允许运行未继承标准基础镜像的 Agent（不建议）
   --allow-network            允许 bridge 网络；会退出完整离线模式

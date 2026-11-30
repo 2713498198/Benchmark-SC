@@ -124,7 +124,7 @@ public class TaskBudgetService {
         if (properties.suiteRoot() != null && !properties.suiteRoot().isBlank()) {
             return Path.of(properties.suiteRoot().trim(), "configs", "budget_profiles.json");
         }
-        return Path.of("private", "cryptobench-sc-v4", "170-20261112", "configs", "budget_profiles.json");
+        return Path.of("private", "v4-suite", "configs", "budget_profiles.json");
     }
 
     private static String normalizeBudgetClass(String value) {

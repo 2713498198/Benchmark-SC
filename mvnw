@@ -201,7 +201,15 @@ if [ -z "${MVNW_USERNAME-}" ] && command -v curl >/dev/null; then
     https://repo.maven.apache.org/maven2/*)
       fallbackDistributionUrl="https://repo1.maven.org/maven2/${distributionUrl#https://repo.maven.apache.org/maven2/}"
       verbose "Retrying download from $fallbackDistributionUrl"
-      download_with_curl "$fallbackDistributionUrl" || die "curl: Failed to fetch $distributionUrl and $fallbackDistributionUrl"
+      if download_with_curl "$fallbackDistributionUrl"; then
+        :
+      elif [[ "$distributionUrl" == https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.11/* ]]; then
+        fallbackArchiveUrl="https://archive.apache.org/dist/maven/maven-3/3.9.11/binaries/${distributionUrl##*/}"
+        verbose "Retrying download from $fallbackArchiveUrl"
+        download_with_curl "$fallbackArchiveUrl" || die "curl: Failed to fetch $distributionUrl, $fallbackDistributionUrl and $fallbackArchiveUrl"
+      else
+        die "curl: Failed to fetch $distributionUrl and $fallbackDistributionUrl"
+      fi
       ;;
     *) die "curl: Failed to fetch $distributionUrl" ;;
     esac

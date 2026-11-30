@@ -13,6 +13,8 @@
 
 页面只接受 Agent profile JSON 和预定义运行选项；本地可执行文件、题库路径和结果目录由服务端配置决定。任何前置条件缺失都会阻止启动，并显示具体原因。
 
+快速体验的 `--seed` 会执行稳定抽样：相同种子得到同一批题目，不同种子得到不同题目顺序。完整题库始终按原始顺序运行。
+
 本地 Judge 镜像缺失时，下载页提供两种处理方式：
 
 - 网站已生成该版本镜像包时，直接下载 `cryptobench-offline-judge-4.2.0.tar`，无需接触私有评分源码。
@@ -101,11 +103,12 @@ docker build -f docker/offline-judge.Dockerfile -t cryptobench-offline-judge:4.2
 python scripts/build-offline-package.py `
   --tasks src/main/resources/evaluation/cryptobench-sc-v4/4.2.0/tasks.json `
   --public-root src/main/resources/static/data/cryptobench-sc-v4/4.2.0 `
-  --suite private/cryptobench-sc-v4/170-20261112 `
+  --suite private/v4-suite `
   --output-dir target/offline-package
 ```
 
-不传 `--suite` 时可以生成公开题库与 Agent 环境包，但工作区验证题无法在本地评分。
+默认拒绝生成不含 Judge 的包，避免把“公开题库体验包”误认为完整离线测评。只有明确传入
+`--allow-incomplete` 时才会生成无法本地评分的工作区验证题环境包。
 
 离线包解压后，在根目录执行：
 
@@ -141,6 +144,21 @@ offline-results/<runId>/report.md
 
 工作区默认在任务结束后删除。调试时增加 `--keep-workspace`，但最终公开发布前应删除。
 
+## 在 Docker 中运行网站
+
+网站运行镜像包含 Linux Node 和 Runner 源码。网页通过 Docker socket 启动 Agent 时，服务会
+读取自身容器的 mount 信息，把容器内的 `/app/var/offline-results` 自动映射为 Docker 宿主机
+上真实可见的结果目录，避免把容器内路径错误地交给宿主机 Docker daemon。
+
+如果自动检测不可用，可显式设置：
+
+```dotenv
+CRYPTOBENCH_OFFLINE_HOST_OUTPUT=D:/Benchmark-SC/Benchmark-SC/var/offline-results
+```
+
+该值必须是 Docker 宿主机真实可见的绝对路径。状态接口中的 `hostMount.available` 会显示映射
+是否成功；映射失败时页面会阻止启动。
+
 ## 容器隔离
 
 Runner 使用以下限制：
@@ -157,3 +175,15 @@ Runner 使用以下限制：
 ## 支持用户自研 Agent
 
 用户只需提供 Docker 镜像。镜像内的 Agent 可以采用任意语言和框架，只要其非交互入口能从标准输入读取任务，并向标准输出写出最终答案或标准响应 JSON。无需修改 Runner 或评测器。
+
+离线包同时提供：
+
+- `offline-agent.json`：自研 Agent 的通用模板；
+- `offline-codex.Dockerfile`：固定版本 Codex CLI；
+- `offline-claude-code.Dockerfile` / `offline-claude-code.json`：通过必填的
+  `CLAUDE_CODE_VERSION` 构建固定版本 Claude Code；
+- `offline-deepseek-harness.json`：DeepSeek Harness 的非交互命令模板。
+
+Claude Code、DeepSeek Harness 和远端 Codex 模型都需要 `network: bridge` 与显式
+`--allow-network`，因此报告只标记为“本地执行、本地评分”。只有把模型和 Agent 一起放入
+镜像并保持 `network: none`，才属于完整断网离线测评。

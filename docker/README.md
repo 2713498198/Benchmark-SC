@@ -32,6 +32,12 @@ docker compose -f compose.yaml -f compose.sandbox.yaml --profile sandbox down --
 
 该 profile 会构建 Mock Agent、平台代理和模型网关镜像，网站容器通过 Docker Desktop 的 socket 创建每次运行的受限 Agent 容器、internal network 和代理，并在运行结束后清理它们。模型网关只有在管理员启用并为本次运行选择供应商时才启动。Docker CLI 和 socket 只存在于这个显式的 sandbox 应用容器，默认网站 Compose 不获得这些权限。
 
+sandbox 应用镜像还包含 Linux Node、离线 Runner、4.2.0 题库文件和 Judge Dockerfile。
+离线页面会自动读取应用容器的 bind mount，把 `/app/var/offline-results` 映射成 Docker
+宿主机可见的结果路径。自动映射不可用时设置
+`CRYPTOBENCH_OFFLINE_HOST_OUTPUT` 为宿主机的绝对结果目录。完整离线 ZIP 由
+`target/offline-package` 只读挂入网站，可由下载页直接提供。
+
 sandbox 继承基础 Compose 的文件数据库，账号、运行记录、报告均保存在宿主机数据目录；停止、重启或重建网站容器不会清除这些数据。
 
 ## 数据目录、模式切换与备份

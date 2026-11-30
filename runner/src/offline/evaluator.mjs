@@ -1,4 +1,4 @@
-import {mkdir,readFile,readdir,writeFile} from 'node:fs/promises';
+import {chmod,mkdir,readFile,readdir,writeFile} from 'node:fs/promises';
 import {dirname,join,relative} from 'node:path';
 import {runDocker} from './docker-process.mjs';
 
@@ -43,6 +43,9 @@ async function evaluateWorkspace(task, response, options) {
   const runDir = join(runRoot,'run');
   const workspace = join(runDir,'workspace');
   await mkdir(workspace,{recursive:true});
+  await chmod(runRoot,0o777);
+  await chmod(runDir,0o777);
+  await chmod(workspace,0o777);
   await writeFile(join(runDir,'final_answer.md'),text(response.artifact.answer),'utf8');
   await writeArtifactFiles(runDir,workspace,response.artifact);
   await writeEvidence(runDir,response.evidence);
@@ -50,7 +53,7 @@ async function evaluateWorkspace(task, response, options) {
   const suiteRoot='/opt/cryptobench/suite';
   const gradeEntry=`${suiteRoot}/scripts/grade_submission.py`;
   const fallbackEntry=`${suiteRoot}/scripts/run_task_validator.py`;
-  const mountSource=runRoot.replaceAll('\\','/');
+  const mountSource=String(options.mountSource || runRoot).replaceAll('\\','/');
   const command = [
     'run','--rm',
     '--network','none',
@@ -67,6 +70,7 @@ async function evaluateWorkspace(task, response, options) {
     'sh','-lc',
     `if [ -f ${gradeEntry} ]; then python3 -B ${gradeEntry} --suite-root ${suiteRoot} --task-id "${shell(task.id)}" --run-dir /run/run --out /run/validator_report.json; else python3 -B ${fallbackEntry} --suite-root ${suiteRoot} --task-id "${shell(task.id)}" --run-dir /run/run --out /run/validator_report.json; fi`,
   ];
+  console.log(`本地 Judge 工作区：${mountSource}`);
   try {
     await runDocker(command,{timeoutSeconds:Number(options.validationTimeoutSeconds || 180)});
   } catch (error) {

@@ -45,7 +45,8 @@ benchmark:
     tasks-path: ${CRYPTOBENCH_OFFLINE_TASKS:src/main/resources/evaluation/cryptobench-sc-v4/4.2.0/tasks.json}
     public-root: ${CRYPTOBENCH_OFFLINE_PUBLIC_ROOT:src/main/resources/static/data/cryptobench-sc-v4/4.2.0}
     output-directory: ${CRYPTOBENCH_OFFLINE_OUTPUT:var/offline-results}
-    judge-suite-path: ${CRYPTOBENCH_OFFLINE_JUDGE_SUITE:private/cryptobench-sc-v4/170-20261112}
+    host-output-directory: ${CRYPTOBENCH_OFFLINE_HOST_OUTPUT:}
+    judge-suite-path: ${CRYPTOBENCH_OFFLINE_JUDGE_SUITE:private/v4-suite}
     judge-dockerfile: ${CRYPTOBENCH_OFFLINE_JUDGE_DOCKERFILE:docker/offline-judge.Dockerfile}
     judge-package-directory: ${CRYPTOBENCH_OFFLINE_JUDGE_PACKAGE_DIR:var/offline-packages}
     judge-image: ${CRYPTOBENCH_OFFLINE_JUDGE_IMAGE:cryptobench-offline-judge:4.2.0}
