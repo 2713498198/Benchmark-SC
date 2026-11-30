@@ -50,11 +50,23 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.CH
 try{
  const mobile=await browser.newPage({viewport:{width:390,height:844}});
  await mobile.route('**/api/offline/status',route=>route.fulfill({json:blockedStatus}));
+ await mobile.route('**/api/bootstrap',route=>route.fulfill({json:{user,reports:[],connections:[],customDatasets:[],publicReports:[]}}));
  await mobile.goto(base+'/#/download',{waitUntil:'networkidle'});
  assert.equal(await mobile.getByRole('heading',{name:'把测评环境带到你的电脑'}).count(),1);
  assert.equal(await mobile.getByText('完整离线包',{exact:true}).count(),1);
+ assert.equal(await mobile.getByRole('link',{name:'下载 Runner',exact:true}).count(),0);
  assert.ok(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  await mobile.screenshot({path:resolve(output,'download-mobile.png'),fullPage:true,animations:'disabled'});
+ await mobile.goto(base+'/#/offline',{waitUntil:'networkidle'});
+ await mobile.getByRole('link',{name:'查看离线测评使用教程'}).waitFor();
+ assert.match(await mobile.locator('.offline-entry-note').innerText(),/独立离线包/);
+ assert.match(await mobile.locator('.offline-entry-note').innerText(),/当前网页运行台/);
+ assert.ok(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ await mobile.screenshot({path:resolve(output,'offline-mobile.png'),fullPage:true,animations:'disabled'});
+ await mobile.getByRole('link',{name:'查看离线测评使用教程'}).click();
+ await mobile.getByRole('heading',{name:'离线测评使用教程'}).waitFor();
+ assert.match(await mobile.locator('.readme-document').innerText(),/开始前：选择使用入口/);
+ assert.match(await mobile.locator('.readme-document').innerText(),/在运行台开始测评/);
 
  const download=await browser.newPage({viewport:{width:1440,height:1000}});
  await download.route('**/api/bootstrap',route=>route.fulfill({json:{user,reports:[],connections:[],customDatasets:[],publicReports:[]}}));
@@ -97,6 +109,9 @@ try{
  await page.goto(base+'/#/offline',{waitUntil:'networkidle'});
  await page.locator('.offline-report').waitFor();
  assert.equal(await page.getByRole('heading',{name:'离线测评运行台'}).count(),1);
+ assert.equal(await page.getByRole('link',{name:'查看离线测评使用教程'}).count(),1);
+ assert.equal(await page.getByRole('link',{name:'查看离线测评使用教程'}).getAttribute('href'),
+  '#/readme?file=downloads%2Foffline%2FQUICKSTART.md');
  assert.match(await page.locator('.report-score').innerText(),/100\.0%/);
  assert.match(await page.locator('.offline-console pre').innerText(),/离线测评完成/);
  assert.equal(await page.getByRole('button',{name:'开始本地测评'}).isEnabled(),true);

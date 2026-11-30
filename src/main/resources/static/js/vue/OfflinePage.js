@@ -1,5 +1,6 @@
 import {computed,nextTick,onMounted,onUnmounted,ref,watch} from '/vendor/vue/vue.esm-browser.prod.js';
 import {useApp,SvgIcon} from './shared.js';
+import ModuleGuideCard from './ModuleGuideCard.js';
 
 const starterConfig={
  name:'My Docker Agent',
@@ -19,7 +20,7 @@ const starterConfig={
 };
 
 export default {
- components:{SvgIcon},
+ components:{SvgIcon,ModuleGuideCard},
  setup(){
   const app=useApp(),loading=ref(true),statusError=ref(''),status=ref(null);
   const starting=ref(false),actionError=ref(''),active=ref(null),selectedResult=ref(null);
@@ -175,11 +176,18 @@ export default {
    <h1>离线测评运行台</h1>
    <p>网页调用本机的 <code>cryptobench-runner.cmd offline</code>。Agent 与 Judge 都在 Docker 中运行，结果由页面直接读取。</p>
   </div>
-  <div class="header-actions">
-   <a class="btn secondary" href="#/download"><SvgIcon name="download" :size="16"/>环境与下载</a>
-   <button class="btn" :disabled="loading" @click="refreshStatus()"><SvgIcon name="refresh" :size="16"/>检查环境</button>
+  <div class="module-header-actions">
+   <ModuleGuideCard href="#/readme?file=downloads%2Foffline%2FQUICKSTART.md" title="离线测评使用教程" description="准备环境 · 接入 Agent · 开始测评 · 查看报告"/>
+   <div class="module-header-buttons">
+    <a class="btn secondary" href="#/download"><SvgIcon name="download" :size="16"/>环境与下载</a>
+    <button class="btn" :disabled="loading" @click="refreshStatus()"><SvgIcon name="refresh" :size="16"/>检查环境</button>
+   </div>
   </div>
  </header>
+ <section class="offline-entry-note">
+  <div><strong>独立离线包</strong><span>解压后运行 <code>.\cryptobench-runner.cmd offline</code>，不需要连接 Benchmark 网站。</span></div>
+  <div><strong>当前网页运行台</strong><span>需要本机已启动完整网站与离线 Runner；页面只读取本机结果，不上传题目、日志或成绩。</span></div>
+ </section>
 
  <div v-if="statusError" class="callout offline-alert" role="alert"><SvgIcon name="info" :size="18"/><span>{{statusError}}<button class="text-link" @click="refreshStatus()">重试</button></span></div>
  <div v-else-if="loading&&!status" class="offline-skeleton" role="status"><span></span><span></span><span></span></div>

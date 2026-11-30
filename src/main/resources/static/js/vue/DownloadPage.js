@@ -56,7 +56,7 @@ export default {
   <div>
    <div class="local-boundary"><SvgIcon name="lock" :size="15"/>本地运行 · 本地评分 · 不上传结果</div>
    <h1>把测评环境带到你的电脑</h1>
-   <p>下载 Runner、题库和 Docker 配置，在同一个固定沙箱中比较 Codex、Claude Code、DeepSeek Harness 或你自己的 Agent。</p>
+   <p>下载完整离线包，其中已包含 Runner、题库、附件和 Docker 判题材料，在同一个固定沙箱中比较不同 Agent。</p>
   </div>
   <a class="btn primary large" :href="'#'+loginTarget"><SvgIcon name="terminal" :size="18"/>{{app.state.user?'打开离线测评':'登录后开始测评'}}</a>
  </header>
@@ -78,7 +78,6 @@ export default {
    </div>
    <div class="download-actions">
     <a class="btn primary" :href="'#'+loginTarget"><SvgIcon name="terminal" :size="17"/>{{app.state.user?'直接开始本机测评':'登录并开始测评'}}</a>
-    <a class="btn" :href="app.state.user?'/api/runners/download':'#/login?redirect=%2Fdownload'" download><SvgIcon name="download" :size="17"/>下载 Runner</a>
     <button class="btn secondary" @click="refresh"><SvgIcon name="refresh" :size="17"/>重新检查</button>
    </div>
    <div v-if="!status.images?.judgeAvailable" class="judge-package-box">
@@ -112,7 +111,7 @@ export default {
   <aside class="download-package">
    <h2>完整离线包</h2>
    <template v-if="status?.offlinePackage?.available">
-    <p>题库、附件、Runner 和判题材料已打包为同一版本。</p>
+    <p>题库、附件、Runner 和判题材料已打包为同一版本。解压后可直接使用离线命令行；图形运行台需要另外在本机启动完整网站。</p>
     <a class="btn primary wide" :href="status.offlinePackage.downloadPath" download><SvgIcon name="download" :size="17"/>下载 {{status.offlinePackage.filename}}</a>
     <dl class="download-facts"><div><dt>大小</dt><dd>{{bytes(status.offlinePackage.bytes)}}</dd></div><div><dt>SHA-256</dt><dd class="mono">{{status.offlinePackage.sha256}}</dd></div></dl>
    </template>
@@ -131,16 +130,15 @@ export default {
   </div>
   <ol class="download-steps">
    <li><div><h3>安装 Docker Desktop</h3><p>切换到 Linux containers。Docker Engine 必须处于运行状态。</p></div><a class="text-link" href="https://www.docker.com/products/docker-desktop/" target="_blank" rel="noopener noreferrer">官方下载 <SvgIcon name="arrow" :size="15"/></a></li>
-   <li><div><h3>下载并解压 Runner</h3><p>便携包包含 Node.js。解压后保留整个目录，不要只复制其中的命令文件。</p></div><a class="text-link" :href="app.state.user?'/api/runners/download':'#/login?redirect=%2Fdownload'" download>Windows ZIP <SvgIcon name="download" :size="15"/></a></li>
+   <li><div><h3>下载并解压完整离线包</h3><p>包内已经包含 Runner、Node.js、题库、附件和 Judge 材料，不需要再下载独立 Runner。</p></div><a v-if="status?.offlinePackage?.available&&app.state.user" class="text-link" :href="status.offlinePackage.downloadPath" download>下载完整包 <SvgIcon name="download" :size="15"/></a><a v-else class="text-link" href="#/readme?file=downloads%2Foffline%2FREADME.md">查看准备说明 <SvgIcon name="arrow" :size="15"/></a></li>
    <li><div><h3>带入题库与 Judge 镜像</h3><p>联网机器构建镜像并 <code>docker save</code>，离线机器使用 <code>docker load</code> 导入。</p></div><a class="text-link" href="#/readme?file=downloads%2Foffline%2FREADME.md">查看配置文档 <SvgIcon name="arrow" :size="15"/></a></li>
    <li><div><h3>打开离线测评</h3><p>在页面检查环境、填写 Agent 镜像配置，然后运行真实的 Docker 测评。</p></div><a class="text-link" :href="'#'+loginTarget">进入运行台 <SvgIcon name="arrow" :size="15"/></a></li>
   </ol>
  </section>
 
  <section class="download-resources">
-  <div><h2>单独下载</h2><p>更新某个版本，或交给另一台机器手工配置。</p></div>
+  <div><h2>补充材料</h2><p>仅在已有完整离线包、需要单独更新模板或配置时使用。</p></div>
   <div class="download-resource-list">
-   <a :href="app.state.user?'/api/runners/download':'#/login?redirect=%2Fdownload'" download><SvgIcon name="download" :size="18"/><span><strong>Runner 便携包</strong><small>Windows x64 · 已包含 Node</small></span></a>
    <a href="data/cryptobench-sc-v4/4.2.0/public-tasks.zip" download><SvgIcon name="layers" :size="18"/><span><strong>公开题库</strong><small>CryptoBench-SC V4.2 · 170 道题</small></span></a>
    <a href="downloads/offline/offline-agent-base.Dockerfile" download><SvgIcon name="cube" :size="18"/><span><strong>标准 Agent 基础镜像</strong><small>固定语言、求解器与资源边界</small></span></a>
    <a href="downloads/offline/offline-claude-code.Dockerfile" download><SvgIcon name="terminal" :size="18"/><span><strong>Claude Code 镜像模板</strong><small>固定 CLI 版本 · 云端模型需明确联网</small></span></a>

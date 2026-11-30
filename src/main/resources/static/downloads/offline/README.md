@@ -2,7 +2,26 @@
 
 离线模式只使用用户本机磁盘上的题库、评测器镜像和 Agent 镜像。它不访问 Benchmark 网站，不会领取服务器任务，也不会上传过程或报告。
 
-## 从网站操作
+## 两种使用入口
+
+### 独立离线包
+
+完整离线包已经包含 Runner、题库、附件和 Agent 接入材料。解压后在目录中执行：
+
+```powershell
+.\cryptobench-runner.cmd offline `
+  --tasks .\tasks.json `
+  --public-root .\public `
+  --agent-config .\agent.json `
+  --judge-image cryptobench-offline-judge:4.2.0 `
+  --scope sample
+```
+
+这条路径不启动网站，也不需要登录。
+
+### 本机网页运行台
+
+如果需要页面式日志和报告查看，必须在同一台机器启动完整网站、Node.js 和 Docker：
 
 源码启动网站后可直接打开：
 

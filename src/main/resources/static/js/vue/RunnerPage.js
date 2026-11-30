@@ -1,8 +1,9 @@
 import {ref,computed,onMounted,onUnmounted} from '/vendor/vue/vue.esm-browser.prod.js';
 import {useApp,SvgIcon} from './shared.js';
+import ModuleGuideCard from './ModuleGuideCard.js';
 
 // Pairing and Runner status page. Tokens are shown only in the one-time registration response.
-export default {components:{SvgIcon},setup(){
+export default {components:{SvgIcon,ModuleGuideCard},setup(){
  const app=useApp(),runners=ref([]),pairing=ref(null),loading=ref(false),error=ref('');
  const packageInfo=ref(null),packageLoading=ref(true),packageError=ref('');
  const agentMode=ref('http'),agentUrl=ref('http://127.0.0.1:8000'),model=ref('mock-model'),dockerImage=ref(''),agentConfig=ref('.\\examples\\codex.json');
@@ -70,6 +71,7 @@ export default {components:{SvgIcon},setup(){
  });
  const runCommand=computed(()=>'.\\cryptobench-runner.cmd run');
  const agentConfigPlaceholder=computed(()=>packageInfo.value?'.\\examples\\codex.json':'runner/examples/codex.json');
+ const runnerEvaluationHref=id=>'#/evaluate?new=1&source=runner&runnerId='+encodeURIComponent(id);
  async function loadPackage(){packageLoading.value=true;packageError.value='';try{packageInfo.value=await app.api('/api/runners/package');}catch(err){packageInfo.value=null;packageError.value=err.message;}finally{packageLoading.value=false;}}
  async function load(){loading.value=true;error.value='';try{runners.value=await app.api('/api/runners');}catch(err){error.value=err.message;}finally{loading.value=false;}}
  async function createPairing(){try{pairing.value=await app.api('/api/runners/pair',{method:'POST'});}catch(err){error.value=err.message;}}
@@ -81,14 +83,13 @@ export default {components:{SvgIcon},setup(){
   return bytes>=1024*1024?`${(bytes/1024/1024).toFixed(1)} MB`:`${Math.ceil(bytes/1024)} KB`;
  };
  let timer;onMounted(()=>{loadPackage();load();timer=setInterval(load,15000);});onUnmounted(()=>clearInterval(timer));
- return {runners,pairing,loading,error,command,runCommand,packageInfo,packageLoading,packageError,sizeLabel,agentMode,agentConfig,agentConfigPlaceholder,configPreset,configPresets,configExample,configPath,configPathError,agentUrl,model,dockerImage,load,loadPackage,chooseConfigPreset,editConfigPath,copyConfigExample,createPairing,revoke,copy};
+ return {runners,pairing,loading,error,command,runCommand,packageInfo,packageLoading,packageError,sizeLabel,agentMode,agentConfig,agentConfigPlaceholder,configPreset,configPresets,configExample,configPath,configPathError,agentUrl,model,dockerImage,runnerEvaluationHref,load,loadPackage,chooseConfigPreset,editConfigPath,copyConfigExample,createPairing,revoke,copy};
 },template:`
 <div class="container page">
  <div class="page-header">
-  <div><h1>本地 Runner</h1><p>让网站通过主动轮询调度你电脑上的 Agent 和 Docker。</p></div>
-  <div class="runner-header-actions">
-   <a class="btn secondary" href="#/evaluate">开始测评</a>
-   <a class="runner-readme-link" href="#/readme" target="_blank" rel="noopener">README.md <SvgIcon name="arrow" :size="14"/></a>
+  <div><h1>本地 Runner 管理</h1><p>下载、配对并查看执行设备。测评从“开始测评”发起。</p></div>
+  <div class="module-header-actions">
+   <ModuleGuideCard href="#/readme?file=downloads%2Frunner%2FQUICKSTART.md" title="本地 Runner 使用教程" description="下载 Runner · 配置 Agent · 配对 · 启动"/>
   </div>
  </div>
  <section class="card card-pad stack">
@@ -140,15 +141,18 @@ export default {components:{SvgIcon},setup(){
    </details>
   </div>
   <div v-if="pairing" class="callout"><strong>{{pairing.pairingCode}}</strong><span>有效期 {{Math.ceil((pairing.expiresAt-Date.now())/60000)}} 分钟</span><button class="btn small" :disabled="!!configPathError" @click="copy(command)">复制启动命令</button><code class="code-block">{{command}}</code></div>
-  <ol><li>{{packageInfo?'在解压后的 CryptoBench-Runner 目录':'在项目根目录'}}运行上方命令完成配对。</li><li>配对后执行 <code>{{runCommand}}</code> 并保持窗口开启。</li><li>回到测评页选择“本地 Runner”。</li></ol>
+  <ol><li>{{packageInfo?'在解压后的 CryptoBench-Runner 目录':'在项目根目录'}}运行上方命令完成配对。</li><li>配对后执行 <code>{{runCommand}}</code> 并保持窗口开启。</li><li>回到“开始测评”，在本地 Runner 中选择这台设备。</li></ol>
  </section>
  <section class="card card-pad stack">
   <div class="row between"><h2>已配对 Runner</h2><button class="btn small" @click="load" :disabled="loading"><SvgIcon name="refresh" :size="15"/>刷新</button></div>
   <p v-if="error" class="callout" role="alert">{{error}}</p>
   <div v-if="!runners.length&&!loading" class="empty">尚未配对 Runner。</div>
-  <div v-for="runner in runners" :key="runner.id" class="row between" style="border-top:1px solid var(--line);padding:14px 0">
+  <div v-for="runner in runners" :key="runner.id" class="runner-management-row">
    <div><strong>{{runner.displayName}}</strong><div class="inline-note">{{runner.online?'在线':'离线'}} · {{runner.runnerVersion||'unknown'}} · {{runner.id}}</div><div v-if="runner.agents?.profiles?.length" class="inline-note">Agent：{{runner.agents.profiles.map(item=>item.name+' / '+item.model).join('，')}}</div></div>
-   <button class="btn danger small" @click="revoke(runner.id)">撤销</button>
+   <div class="runner-management-actions">
+    <a v-if="runner.online" class="btn primary small" :href="runnerEvaluationHref(runner.id)" :data-runner-evaluate="runner.id">用此 Runner 开始测评</a>
+    <button class="btn danger small" @click="revoke(runner.id)">撤销</button>
+   </div>
   </div>
  </section>
 </div>`};

@@ -37,8 +37,42 @@ try{
   await page.locator('[data-logout]').waitFor();
   assert.equal(await page.locator('.nav-end a').innerText(),'工作台');
 
+  await go('/tools');
+  assert.equal(await page.locator('[data-run-mode="evaluate"]').getAttribute('href'),'#/evaluate?new=1');
+  assert.equal(await page.locator('[data-run-mode="offline"]').getAttribute('href'),'#/offline');
+  assert.equal(await page.locator('[data-run-mode="runner-manage"]').getAttribute('href'),'#/runner');
+  assert.match(await page.locator('[data-run-mode="offline"]').innerText(),/独立 CLI/);
+  assert.equal(await page.locator('.nav a[href="#/offline"]').count(),0);
+  assert.equal(await page.locator('.nav a[href="#/runner"]').count(),0);
+  assert.deepEqual(await page.locator('.execution-preview strong').allTextContents(),['Agent HTTP 服务','本地 Runner','Docker 沙箱']);
+  assert.equal(await page.locator('.development-step').count(),4);
+  assert.deepEqual(await page.locator('.development-step').evaluateAll(links=>links.map(link=>link.getAttribute('href'))),[
+    '#/docs?tab=agent','#/datasets','#/docs?tab=report','#/docs?tab=report',
+  ]);
+
+  await go('/evaluate?new=1');
+  assert.equal(await page.locator('[data-execution-source-fix="runner"]').getAttribute('href'),'#/runner');
+  assert.equal(await page.locator('[data-execution-source-fix="docker"]').getAttribute('href'),'#/readme?file=downloads%2Fevaluate%2FQUICKSTART.md');
+  const evaluationGuide=page.getByRole('link',{name:'查看开始测评使用教程'});
+  await evaluationGuide.waitFor();
+  assert.equal(await evaluationGuide.getAttribute('href'),'#/readme?file=downloads%2Fevaluate%2FQUICKSTART.md');
+  await evaluationGuide.click();
+  await page.getByRole('heading',{name:'开始测评使用教程'}).waitFor();
+  assert.match(await page.locator('.readme-document').innerText(),/选择执行来源并检查连接/);
+
+  await go('/runner');
+  assert.match(await page.locator('#main h1').innerText(),/本地 Runner 管理/);
+  assert.equal(await page.getByRole('link',{name:'开始测评',exact:true}).count(),0);
+  const runnerGuide=page.getByRole('link',{name:'查看本地 Runner 使用教程'});
+  await runnerGuide.waitFor();
+  assert.equal(await runnerGuide.getAttribute('href'),'#/readme?file=downloads%2Frunner%2FQUICKSTART.md');
+  assert.equal(await page.locator('.runner-readme-link').count(),0);
+  await runnerGuide.click();
+  await page.getByRole('heading',{name:'本地 Runner 使用教程'}).waitFor();
+  assert.match(await page.locator('.readme-document').innerText(),/生成配对码并启动 Runner/);
   await go('/runner');
   await page.getByRole('link',{name:/下载 Runner ZIP/}).waitFor();
+  assert.equal(await page.locator('[data-runner-evaluate]').count(),0,'Offline Runner has no evaluation action');
   await page.locator('#runner-adapter').selectOption('command');
   assert.equal(await page.locator('#runner-config-preset option').count(),5);
   await page.locator('#runner-config-preset').selectOption('generic');
