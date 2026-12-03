@@ -211,7 +211,20 @@ class ExecutionApiIntegrationTest {
         JsonNode status = client.json(client.send("GET", "/api/agent/runtime", null));
         assertThat(status.has("dockerEnabled")).isTrue();
         assertThat(status.has("dockerAvailable")).isTrue();
+        assertThat(status.path("state").asText()).isEqualTo("disabled");
         assertThat(status.path("limits").path("memory").asText()).isEqualTo("512m");
+    }
+
+    @Test
+    void bootstrapAdvertisesOnlySourcesEnabledForThisDeployment() throws Exception {
+        Client client = registeredClient();
+        JsonNode sources = client.json(client.send("GET", "/api/bootstrap", null)).path("executionSources");
+        assertThat(sources).hasSize(3);
+        assertThat(sources.findValuesAsText("id")).containsExactly("http", "runner", "docker");
+        JsonNode docker = sources.get(2);
+        assertThat(docker.path("supported").asBoolean()).isFalse();
+        assertThat(docker.path("state").asText()).isEqualTo("disabled");
+        assertThat(docker.path("reason").asText()).isEqualTo("server_sandbox_disabled");
     }
 
     @Test

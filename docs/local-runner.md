@@ -26,6 +26,16 @@
 .\cryptobench-runner.cmd run
 ```
 
+使用本机 Docker Agent 时，在页面选择“本机 Docker Agent”，或者显式传入镜像：
+
+```powershell
+.\cryptobench-runner.cmd pair --url https://benchmark.example.com --token <配对码> --model mock-model --docker-image your-agent-image:tag
+.\cryptobench-runner.cmd doctor
+.\cryptobench-runner.cmd run
+```
+
+配对前 Runner 会检查 Docker Engine 和本地镜像；检查失败时不会消耗配对码。公开网站本身不启用服务器 Docker 沙箱。
+
 查看便携包及其内置 Node 版本：
 
 ```powershell

@@ -6,7 +6,7 @@
 .module-guide-copy{display:grid;min-width:0;gap:2px}
 .module-guide-kicker{font-size:10px;font-weight:700;color:#2571c7;letter-spacing:.08em}
 .module-guide-copy strong{font-size:14px;line-height:1.4}
-.module-guide-copy small{font-size:10px;line-height:1.55;color:#64758b;overflow-wrap:anywhere}
+.module-guide-copy small{font-size:11px;line-height:1.55;color:#52627a;overflow-wrap:anywhere}
 .module-guide-arrow{color:#3d79bd}
 .module-header-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .module-header-buttons .btn{width:100%;padding-left:12px;padding-right:12px}

@@ -15,7 +15,7 @@ const browser=await chromium.launch({headless:true,...((process.env.CHROME_PATH|
 const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[],requests=[];
 page.on('pageerror',e=>errors.push(e.message));
 let user=null,bootstrapFailure=false,runNetworkFailure=false;
-let gatewayFixture={enabled:false,providers:[]},dockerFixture={dockerEnabled:false,dockerAvailable:false,allowedImages:[],limits:{}};
+let gatewayFixture={enabled:false,providers:[]},dockerFixture={dockerEnabled:false,dockerAvailable:false,allowedImages:[],limits:{}},dockerDelayMs=0;
 const runnerFixture={id:'runner_fixture',displayName:'Office Runner',online:true,runnerVersion:'2.1.0',agents:{profiles:[{name:'Runner Fixture Agent',model:'Fixture Model',version:'2.0.0'}]}};
 const makeReport=(id,published=true)=>({id,ownerId:'owner',published,synced:false,kind:'evaluation',scope:'full',source:'local',datasetId:'mini-spn',version:'1.0.0',budget:'standard',agent:'Fixture Agent',model:'Fixture Model',score:100,passed:8,total:8,time:1,cost:0.1,date:'2026-11-01',seed:987,evaluatorVersion:'fixture-evaluator-2.1',pricingVersion:'fixture-prices',categories:[{name:'全部任务',passed:8,total:8}],results:[{taskId:'fixture-task',status:'passed',passed:true,elapsedMs:12,costUsd:0.1}]});
 const reports={report_public:makeReport('report_public'),private:makeReport('private',false),slow:makeReport('slow'),fast:makeReport('fast')};
@@ -25,7 +25,7 @@ await page.route('**/api/**',async route=>{
  const req=route.request(),url=new URL(req.url()),p=url.pathname,method=req.method(),body=req.postDataJSON?.();requests.push({p,method,body});
  const json=(data,status=200)=>route.fulfill({status,json:data});
  if(p==='/api/auth/csrf')return json({headerName:'X-CSRF-TOKEN',token:'fixture'});
- if(p==='/api/bootstrap')return bootstrapFailure?json({error:'bootstrap offline'},503):json({user,reports:user?.id==='owner'?[reports.private]:[],connections:[],customDatasets:[],publicReports:[]});
+ if(p==='/api/bootstrap')return bootstrapFailure?json({error:'bootstrap offline'},503):json({user,reports:user?.id==='owner'?[reports.private]:[],connections:[],customDatasets:[],publicReports:[],executionSources:[{id:'http',supported:true,state:'available'},{id:'runner',supported:true,state:'available'},{id:'docker',supported:true,state:'checking'}]});
  if(p==='/api/auth/login')return json({});
  if(p==='/api/auth/logout'){user=null;return json({});}
  if(p==='/api/reports/public')return json([]);
@@ -39,7 +39,7 @@ await page.route('**/api/**',async route=>{
   if(id==='slow')await new Promise(resolve=>setTimeout(resolve,350));
   try{return await json({...report,permissions:{isOwner:user?.id===report.ownerId,canSync:user?.id===report.ownerId&&!report.synced,canPublish:user?.id===report.ownerId&&report.synced&&!report.published}});}catch{return;}
  }
- if(p==='/api/agent/runtime')return json(dockerFixture);
+ if(p==='/api/agent/runtime'){if(dockerDelayMs)await new Promise(resolve=>setTimeout(resolve,dockerDelayMs));return json(dockerFixture);}
  if(p==='/api/agent/gateway')return json(gatewayFixture);
  if(p==='/api/agent/check')return json({health:{version:'fixture-agent'},capabilities:{models:['Fixture Model']}});
  if(p==='/api/runners'&&method==='GET')return json([runnerFixture]);
@@ -147,7 +147,10 @@ try{
  const localBody=await finishCreation();assert.equal(localBody.source,'local');assert.equal(localBody.endpoint,'http://127.0.0.1:8124');assert.equal(localBody.token,'local-ephemeral');assert.ok(!('executorType' in localBody)&&!('bridgeId' in localBody)&&!('localAgentId' in localBody));
  await page.locator('[data-run-location]').filter({hasText:'Agent HTTP 服务'}).waitFor();
  assert.deepEqual(requests.filter(r=>r.p==='/api/agent/check').at(-1).body,{source:'local',endpoint:'http://127.0.0.1:8124',token:'local-ephemeral'});
- await go('/evaluate?new=1');await page.locator('[data-execution-source="docker"]').check();assert.equal(await page.locator('[data-execution-source="docker"]').isChecked(),true);await page.locator('#docker-image').selectOption('fixture:local');await page.locator('#gateway-provider').selectOption('provider_fixture');await page.locator('#gateway-key').fill('gateway-ephemeral');
+ dockerDelayMs=350;await go('/evaluate?new=1');const dockerOption=page.locator('[data-execution-source="docker"]').locator('..');
+ await dockerOption.waitFor();assert.match(await dockerOption.innerText(),/正在检查 Docker 环境/);assert.doesNotMatch(await dockerOption.innerText(),/Docker Engine 不可用/);
+ await page.getByText('Docker Engine 已连接',{exact:true}).waitFor();dockerDelayMs=0;
+ await page.locator('[data-execution-source="docker"]').check();assert.equal(await page.locator('[data-execution-source="docker"]').isChecked(),true);await page.locator('#docker-image').selectOption('fixture:local');await page.locator('#gateway-provider').selectOption('provider_fixture');await page.locator('#gateway-key').fill('gateway-ephemeral');
  const gatewayBody=await finishCreation();assert.deepEqual(gatewayBody.gateway,{providerId:'provider_fixture',apiKey:'gateway-ephemeral'});assert.ok(!(await page.evaluate(()=>localStorage.getItem('cryptobench.v1'))).includes('gateway-ephemeral'));
  assert.equal(gatewayBody.source,'docker');assert.equal(gatewayBody.image,'fixture:local');assert.ok(!('executorType' in gatewayBody)&&!('bridgeId' in gatewayBody)&&!('localAgentId' in gatewayBody));
  await page.locator('[data-run-location]').filter({hasText:'Docker 沙箱'}).waitFor();

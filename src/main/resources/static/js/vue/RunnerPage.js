@@ -51,6 +51,8 @@ export default {components:{SvgIcon,ModuleGuideCard},setup(){
   if(!normalizedConfigPath.value.toLowerCase().endsWith('.json'))return '配置路径必须以 .json 结尾。';
   return '';
  });
+ const agentModeError=computed(()=>agentMode.value==='docker'&&!dockerImage.value.trim()?'请填写已在本机导入的 Docker Agent 镜像。':'');
+ const pairingDisabled=computed(()=>!packageInfo.value||!!configPathError.value||!!agentModeError.value);
  function chooseConfigPreset(){
   const selected=configPresets.find(item=>item.id===configPreset.value);
   if(selected&&selected.path)agentConfig.value=selected.path;
@@ -60,9 +62,10 @@ export default {components:{SvgIcon,ModuleGuideCard},setup(){
   if(!pairing.value||!packageInfo.value)return '';
   const parts=['.\\cryptobench-runner.cmd','pair','--url',location.origin,'--token',pairing.value.pairingCode];
   if(agentMode.value==='command')parts.push('--agent-config',shellToken(configPath(true)));
-  else{
+  else if(agentMode.value==='docker'){
+   parts.push('--agent-url',shellToken(agentUrl.value.trim()||'http://127.0.0.1:8000'),'--model',shellToken(model.value.trim()||'mock-model'),'--docker-image',shellToken(dockerImage.value.trim()));
+  }else{
    parts.push('--agent-url',shellToken(agentUrl.value.trim()||'http://127.0.0.1:8000'),'--model',shellToken(model.value.trim()||'mock-model'));
-   if(dockerImage.value.trim())parts.push('--docker-image',shellToken(dockerImage.value.trim()));
   }
   return parts.join(' ');
  });
@@ -74,7 +77,7 @@ export default {components:{SvgIcon,ModuleGuideCard},setup(){
  const runnerEvaluationHref=id=>'#/evaluate?new=1&source=runner&runnerId='+encodeURIComponent(id);
  async function loadPackage(){packageLoading.value=true;packageError.value='';try{packageInfo.value=await app.api('/api/runners/package');}catch(err){packageInfo.value=null;packageError.value=err.message;}finally{packageLoading.value=false;}}
  async function load(){loading.value=true;error.value='';try{runners.value=await app.api('/api/runners');}catch(err){error.value=err.message;}finally{loading.value=false;}}
- async function createPairing(){try{pairing.value=await app.api('/api/runners/pair',{method:'POST'});}catch(err){error.value=err.message;}}
+ async function createPairing(){if(pairingDisabled.value){error.value=configPathError.value||agentModeError.value||'Runner 安装包尚未就绪';return;}try{pairing.value=await app.api('/api/runners/pair',{method:'POST'});}catch(err){error.value=err.message;}}
  async function revoke(id){try{await app.api('/api/runners/'+encodeURIComponent(id),{method:'DELETE'});runners.value=runners.value.filter(item=>item.id!==id);await load();}catch(err){error.value=err.message;}}
  async function copy(value){try{await navigator.clipboard.writeText(value);app.toast('命令已复制');}catch{app.toast('浏览器未授权剪贴板，请手动复制');}}
  async function copyConfigExample(){await copy(configExample);}
@@ -83,7 +86,7 @@ export default {components:{SvgIcon,ModuleGuideCard},setup(){
   return bytes>=1024*1024?`${(bytes/1024/1024).toFixed(1)} MB`:`${Math.ceil(bytes/1024)} KB`;
  };
  let timer;onMounted(()=>{loadPackage();load();timer=setInterval(load,15000);});onUnmounted(()=>clearInterval(timer));
- return {runners,pairing,loading,error,command,runCommand,packageInfo,packageLoading,packageError,sizeLabel,agentMode,agentConfig,agentConfigPlaceholder,configPreset,configPresets,configExample,configPath,configPathError,agentUrl,model,dockerImage,runnerEvaluationHref,load,loadPackage,chooseConfigPreset,editConfigPath,copyConfigExample,createPairing,revoke,copy};
+ return {runners,pairing,loading,error,command,runCommand,packageInfo,packageLoading,packageError,sizeLabel,agentMode,agentModeError,pairingDisabled,agentConfig,agentConfigPlaceholder,configPreset,configPresets,configExample,configPath,configPathError,agentUrl,model,dockerImage,runnerEvaluationHref,load,loadPackage,chooseConfigPreset,editConfigPath,copyConfigExample,createPairing,revoke,copy};
 },template:`
 <div class="container page">
  <div class="page-header">
@@ -106,17 +109,24 @@ export default {components:{SvgIcon,ModuleGuideCard},setup(){
   <p v-else class="callout" role="status">{{packageError||'当前部署未包含 Runner 安装包，请联系管理员。'}}</p>
  </section>
  <section class="card card-pad stack">
-  <div class="row between"><div><h2>2. 配对本机</h2><p class="inline-note">请先下载并解压 Runner，再生成十分钟有效的配对码。Runner Token 只在本机保存。</p></div><button class="btn primary" :disabled="!packageInfo" @click="createPairing">生成配对码</button></div>
+  <div class="row between"><div><h2>2. 配对本机</h2><p class="inline-note">请先下载并解压 Runner，再生成十分钟有效的配对码。Runner Token 只在本机保存。</p></div><button class="btn primary" :disabled="pairingDisabled" @click="createPairing">生成配对码</button></div>
   <div class="field">
    <label for="runner-adapter">Agent 接入方式</label>
-   <select id="runner-adapter" v-model="agentMode"><option value="http">本地 HTTP Agent</option><option value="command">本机 CLI 命令 Adapter</option></select>
+   <select id="runner-adapter" v-model="agentMode"><option value="http">本机 HTTP Agent</option><option value="docker">本机 Docker Agent</option><option value="command">本机 CLI 命令 Adapter</option></select>
   </div>
   <template v-if="agentMode==='http'">
    <div class="two-col">
     <div class="field"><label for="runner-agent-url">本地 Agent 地址</label><input id="runner-agent-url" type="url" v-model="agentUrl" placeholder="http://127.0.0.1:8000"></div>
     <div class="field"><label for="runner-model">绑定模型</label><input id="runner-model" v-model="model" placeholder="mock-model"></div>
    </div>
-   <div class="field"><label for="runner-docker-image">Docker 镜像（可选）</label><input id="runner-docker-image" v-model="dockerImage" placeholder="cryptobench-agent:local"><p class="inline-note">填写后，Runner 会按任务启动本地 Docker Agent；留空则直接调用 Agent 地址。</p></div>
+  </template>
+  <template v-else-if="agentMode==='docker'">
+   <div class="two-col">
+    <div class="field"><label for="runner-model">绑定模型</label><input id="runner-model" v-model="model" placeholder="mock-model"></div>
+    <div class="field"><label for="runner-docker-image">Docker 镜像</label><input id="runner-docker-image" v-model="dockerImage" placeholder="cryptobench-agent:local" required></div>
+   </div>
+   <div class="callout"><SvgIcon name="cube" :size="17"/><span>Docker 在用户本机运行。使用前请启动 Docker Engine，并提前构建或拉取镜像。镜像必须在 <code>8000/tcp</code> 提供 Agent HTTP 协议，Runner 会为每道任务创建临时受限容器。</span></div>
+   <p v-if="agentModeError" class="inline-note field-error" role="alert">{{agentModeError}}</p>
   </template>
   <div v-else class="stack">
    <div class="two-col">
@@ -140,7 +150,7 @@ export default {components:{SvgIcon,ModuleGuideCard},setup(){
     <pre class="resource-code"><code>{{configExample}}</code></pre>
    </details>
   </div>
-  <div v-if="pairing" class="callout"><strong>{{pairing.pairingCode}}</strong><span>有效期 {{Math.ceil((pairing.expiresAt-Date.now())/60000)}} 分钟</span><button class="btn small" :disabled="!!configPathError" @click="copy(command)">复制启动命令</button><code class="code-block">{{command}}</code></div>
+  <div v-if="pairing" class="callout"><strong>{{pairing.pairingCode}}</strong><span>有效期 {{Math.ceil((pairing.expiresAt-Date.now())/60000)}} 分钟</span><button class="btn small" :disabled="pairingDisabled" @click="copy(command)">复制启动命令</button><code class="code-block">{{command}}</code></div>
   <ol><li>{{packageInfo?'在解压后的 CryptoBench-Runner 目录':'在项目根目录'}}运行上方命令完成配对。</li><li>配对后执行 <code>{{runCommand}}</code> 并保持窗口开启。</li><li>回到“开始测评”，在本地 Runner 中选择这台设备。</li></ol>
  </section>
  <section class="card card-pad stack">
@@ -148,7 +158,7 @@ export default {components:{SvgIcon,ModuleGuideCard},setup(){
   <p v-if="error" class="callout" role="alert">{{error}}</p>
   <div v-if="!runners.length&&!loading" class="empty">尚未配对 Runner。</div>
   <div v-for="runner in runners" :key="runner.id" class="runner-management-row">
-   <div><strong>{{runner.displayName}}</strong><div class="inline-note">{{runner.online?'在线':'离线'}} · {{runner.runnerVersion||'unknown'}} · {{runner.id}}</div><div v-if="runner.agents?.profiles?.length" class="inline-note">Agent：{{runner.agents.profiles.map(item=>item.name+' / '+item.model).join('，')}}</div></div>
+   <div><strong>{{runner.displayName}}</strong><div class="inline-note">{{runner.online?'在线':'离线'}} · {{runner.runnerVersion||'unknown'}} · {{runner.id}}</div><div v-if="runner.agents?.profiles?.length" class="inline-note">Agent：{{runner.agents.profiles.map(item=>item.name+' / '+item.model).join('，')}}</div><div v-if="runner.agents?.sandbox?.enabled" class="inline-note">本机 Docker Agent · {{runner.agents.sandbox.image}}</div></div>
    <div class="runner-management-actions">
     <a v-if="runner.online" class="btn primary small" :href="runnerEvaluationHref(runner.id)" :data-runner-evaluate="runner.id">用此 Runner 开始测评</a>
     <button class="btn danger small" @click="revoke(runner.id)">撤销</button>

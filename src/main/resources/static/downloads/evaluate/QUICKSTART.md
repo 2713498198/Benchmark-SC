@@ -5,14 +5,14 @@
 ## 1. 选择执行来源并检查连接
 
 - **Agent HTTP 服务**：适合已经启动、并且能从网站访问的 HTTP Agent。填写 Agent 名称、服务地址、模型标识；如果服务需要鉴权，再填写访问凭证。
-- **本地 Runner**：适合 Agent 只在你自己的电脑上运行。先在“本地 Runner 管理”中完成下载、配对和启动，再回到这里选择在线设备。
-- **Docker 沙箱**：由网站为本次测评创建隔离容器。选择标为可用的 Docker 镜像；使用平台模型网关时，再选择供应商并填写本次运行使用的 API Key。
+- **本地 Runner**：适合 Agent 只在你自己的电脑上运行。可调用本机 HTTP Agent、Docker Agent 或 CLI Agent。先在“本地 Runner 管理”中完成下载、配对和启动，再回到这里选择在线设备。
+- **服务器 Docker 沙箱**：仅在本机 sandbox 部署启用时显示。公开网站不开放服务器 Docker，请通过本地 Runner 使用本机 Docker。
 
 选择来源后点击“检查”按钮。检查通过前不要进入下一步。
 
 - Agent HTTP 地址无法访问时，确认该地址能从网站所在环境访问。只在个人电脑本地监听的 Agent，应改用本地 Runner。
 - Runner 显示为不可用时，确认配对账号一致，并保持 `.\cryptobench-runner.cmd run` 窗口开启。
-- Docker 检查不可用时，确认 Docker Engine 已启动，且所选镜像已经导入。
+- 本机 Docker Agent 无法启动时，确认 Docker Engine 已启动，且所选镜像已经导入。Runner 会在配对前检查本机 Docker 和镜像。
 
 访问凭证和 API Key 只用于当前操作，不会保存到浏览器存储或写入测评报告。
 
@@ -38,6 +38,6 @@
 ## 常见问题
 
 - **找不到本地 Runner 选项**：先打开“本地 Runner 管理”，确认设备在线并属于当前登录账号。
-- **Docker 镜像列表为空或不可选**：确认 Docker Engine 正常，并先在本地导入可运行的 Agent 镜像。
+- **Docker 镜像不可用**：在“本地 Runner 管理”中选择“本机 Docker Agent”，启动 Docker Engine 并先在本地导入可运行的 Agent 镜像。
 - **检查连接一直失败**：Agent HTTP 应检查地址可达性；本地 Runner 应检查运行窗口和登录账号；Docker 应检查镜像与沙箱状态。
 - **不同次结果无法直接比较**：确认测评集、版本、预算、任务范围和随机种子一致。

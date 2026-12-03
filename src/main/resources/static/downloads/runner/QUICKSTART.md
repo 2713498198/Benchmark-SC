@@ -15,8 +15,8 @@
 选择一种接入方式：
 
 - HTTP Agent：填写本机 Agent 地址和模型标识。
+- Docker Agent：选择“本机 Docker Agent”，填写模型和已在本机导入的镜像。Runner 会为每道任务启动临时受限容器。
 - CLI Agent：选择 `examples` 中的配置模板，或填写自己的 JSON 配置文件。
-- Docker Agent：在 HTTP Agent 配置中额外填写 Docker 镜像名。
 
 CLI Agent 必须提供非交互入口，并在执行完成后输出标准 JSONL、JSON 或文本结果。
 
@@ -31,6 +31,8 @@ CLI Agent 必须提供非交互入口，并在执行完成后输出标准 JSONL�
 ```
 
 保持该窗口开启。Runner 会轮询网站任务，并在本机启动已配置的 Agent。
+
+Docker Agent 在配对前会检查 Docker Engine 和镜像。Docker 未启动、未安装或镜像不存在时，配对会直接失败并显示具体原因。
 
 ## 4. 开始测评并查看结果
 

@@ -105,7 +105,7 @@ jobs:
       - name: Install browser for isolated report workflow
         run: npx playwright install --with-deps chromium
 
-      - name: Verify report and PK metrics through real APIs and browser
+      - name: Verify browser workflows, accessibility and execution capabilities
         run: npm run test:workflow:integration
 
       - name: Upload browser workflow diagnostics

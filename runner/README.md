@@ -103,7 +103,7 @@ Windows 上首选 `.exe` 或通过 `node` 启动脚本；`.cmd`、`.bat` 包装�
 
 ## Docker Agent
 
-配对时增加 `--docker-image`，Runner 会为每道任务创建临时容器，使用 CPU、内存、PID、只读文件系统、丢弃 Linux capabilities 和禁止特权提升等限制：
+选择本机 Docker Agent 模式，或在配对时增加 `--docker-image`。Runner 会先检查 Docker Engine 和本地镜像，再为每道任务创建临时容器，使用 CPU、内存、PID、只读文件系统、丢弃 Linux capabilities 和禁止特权提升等限制：
 
 ```powershell
 node runner/src/cli.mjs pair --url http://127.0.0.1:4173 --token <配对码> --docker-image cryptobench-agent:local

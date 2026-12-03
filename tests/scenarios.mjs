@@ -19,7 +19,7 @@ export async function runScenarios({page,check,go,shot}) {
  const start=()=>page.locator('[data-eval-next]').click();
  const downloadText=async selector=>{const event=page.waitForEvent('download');await page.locator(selector).click();const d=await event,s=await d.createReadStream(),chunks=[];for await(const chunk of s)chunks.push(chunk);return {name:d.suggestedFilename(),text:Buffer.concat(chunks).toString('utf8').replace(/^\uFEFF/,'')};};
 
- await go('/evaluate?environment=cloud');
+ await go('/evaluate?new=1&environment=cloud');await page.locator('[data-execution-source="local"]').waitFor();
  check('legacy cloud link opens local interface',await page.locator('[data-form="endpoint"]').isVisible());
  check('environment controls removed',await page.locator('[data-environment], [data-env], [data-eval-source]').count()===0);
  // Saved connections can name models outside the example catalog.
@@ -57,8 +57,10 @@ export async function runScenarios({page,check,go,shot}) {
  check('JSON report download',json.name===custom.id+'.json'&&JSON.parse(json.text).id===custom.id&&JSON.parse(json.text).demo===false);
  const csv=await downloadText('[data-report-csv]');
  check('CSV report download',csv.name===custom.id+'.csv'&&csv.text.includes('"task_id","status","passed","cost_usd","elapsed_ms"'));
- await page.locator('[data-sync-report]').click();await page.locator('#confirm-sync').click();await page.locator('#modal').waitFor({state:'hidden'});
- check('sync preserves private visibility',await latest().then(r=>r.synced&&!r.published));
+ const synced=page.waitForResponse(response=>response.url().includes('/api/reports/')&&response.url().endsWith('/sync')&&response.request().method()==='POST');
+ await page.locator('[data-sync-report]').click();await page.locator('#confirm-sync').click();await synced;await page.locator('#modal').waitFor({state:'hidden'});
+ await page.getByText('已同步 · 私有',{exact:true}).waitFor();
+ check('sync preserves private visibility',await page.locator('[data-publish-report]').count()===0&&await page.getByText('已同步 · 私有',{exact:true}).isVisible());
 
  // Old browser preferences cannot select the removed cloud executor.
  await page.evaluate(()=>{const saved=JSON.parse(localStorage.getItem('cryptobench.v1'));saved.environment='cloud';localStorage.setItem('cryptobench.v1',JSON.stringify(saved));});
@@ -67,7 +69,7 @@ export async function runScenarios({page,check,go,shot}) {
  check('environment preference removed',await page.evaluate(()=>!Object.hasOwn(JSON.parse(localStorage.getItem('cryptobench.v1')),'environment')));
  await ready({scope:'sample'});await start();const sample=await openReport();
  check('sample accounting',sample.total===8&&sample.categories.reduce((n,c)=>n+c.total,0)===8&&sample.categories.reduce((n,c)=>n+c.passed,0)===sample.passed);
- check('sample cannot enter leaderboard',await page.locator('[data-publish-report]').isDisabled());
+  check('sample cannot enter leaderboard',await page.locator('[data-publish-report]').count()===0);
  const beforeFailure=await reportCount();
  check('simulation failure controls removed',await page.locator('[data-form="failure"]').count()===0);
  await ready();await start();await page.locator('[data-cancel-run]').click();
@@ -77,11 +79,13 @@ export async function runScenarios({page,check,go,shot}) {
  await go('/datasets');await shot('datasets-desktop');
 
  // Distinct contenders and independent Agent metadata are retained.
- await fresh('/evaluate');await page.locator('[data-check-connection]').click();await page.locator('#connection-status').filter({hasText:'已连接'}).waitFor();await go('/arena');
+  await fresh('/evaluate');await page.locator('[data-check-connection]').click();await page.locator('#connection-status').filter({hasText:'已连接'}).waitFor();await go('/arena');
+  await page.getByRole('button',{name:'检查连接',exact:true}).click();await page.getByText(/已连接/).first().waitFor();
  const a=await page.locator('[data-duel="a"]').inputValue();
  await page.locator('[data-duel="b"]').selectOption(a);await page.locator('[data-start-pk]').click();
+  await page.locator('#toast.show').filter({hasText:'不同'}).waitFor();
  check('duplicate contenders blocked',await page.locator('.run-heading').count()===0&&await page.locator('#toast').innerText().then(t=>t.includes('不同')));
- await page.locator('[data-pk-mode="agents"]').click();await shot('arena-desktop');
+ await page.locator('[data-pk-mode="agents"]').click();await page.locator('[data-duel="scope"]').selectOption('sample');await shot('arena-desktop');
  await page.locator('[data-start-pk]').click();const pk=await openReport();
  check('Agent PK records both identities',pk.competitors.length===2&&pk.competitors[0].agent==='CipherPilot'&&pk.competitors[1].agent==='S-box Sage');
  check('Agent PK retains tool conditions',pk.competitors.every(c=>c.agentVersion&&c.tools.includes('Python')));

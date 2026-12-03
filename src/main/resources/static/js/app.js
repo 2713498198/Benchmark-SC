@@ -13,7 +13,8 @@ import LeaderboardPage from './vue/LeaderboardPage.js';
 import ToolsPage from './vue/ToolsPage.js';
 import {createRunState} from './run-state.js';
 
-const state=reactive({user:null,authReady:false,reports:[],connections:[],customDatasets:[],publicReports:[],activeRun:null,runLogs:[],runNetworkError:'',bootstrapError:''});
+const defaultExecutionSources=[{id:'http',supported:true,state:'available'},{id:'runner',supported:true,state:'available'}];
+const state=reactive({user:null,authReady:false,reports:[],connections:[],customDatasets:[],publicReports:[],executionSources:defaultExecutionSources,activeRun:null,runLogs:[],runNetworkError:'',bootstrapError:''});
 const labels={'/':'首页','/datasets':'测评集','/tools':'测评工具','/leaderboard':'测评榜单','/arena':'PK 竞技'};
 function parseRoute(){try{const route=decodeURI(location.hash.slice(1)||'/');return route.startsWith('/')?route:'/'+route;}catch{return '/404';}}
 function isProtectedRoute(path){return /^\/(offline|runner|evaluate|arena|workspace|admin)(\/|\?|$)/.test(path);}
@@ -32,7 +33,7 @@ async function api(path,options={}){
 }
 function save(){try{localStorage.setItem('cryptobench.v1',JSON.stringify({reports:state.reports,connections:state.connections,customDatasets:state.customDatasets}));}catch{}}
 let bootstrapEpoch=0;
-function applyBootstrap(boot){bootstrapEpoch++;if(state.user?.id!==boot.user?.id){state.activeRun=null;state.runLogs=[];state.runNetworkError='';}state.user=boot.user||null;state.authReady=true;state.reports=(boot.reports||[]).sort((a,b)=>Date.parse(b.createdAt||0)-Date.parse(a.createdAt||0));state.connections=boot.connections||[];state.customDatasets=boot.customDatasets||[];state.publicReports=boot.publicReports||[];state.bootstrapError='';save();}
+function applyBootstrap(boot){bootstrapEpoch++;if(state.user?.id!==boot.user?.id){state.activeRun=null;state.runLogs=[];state.runNetworkError='';}state.user=boot.user||null;state.authReady=true;state.reports=(boot.reports||[]).sort((a,b)=>Date.parse(b.createdAt||0)-Date.parse(a.createdAt||0));state.connections=boot.connections||[];state.customDatasets=boot.customDatasets||[];state.publicReports=boot.publicReports||[];state.executionSources=Array.isArray(boot.executionSources)?boot.executionSources:defaultExecutionSources;state.bootstrapError='';save();}
 async function hydrate(){const epoch=++bootstrapEpoch;try{const boot=await api('/api/bootstrap');if(epoch!==bootstrapEpoch)return false;applyBootstrap(boot);return true;}catch(error){if(epoch===bootstrapEpoch){state.bootstrapError=error.message;state.authReady=true;}return false;}}
 function navigate(path){location.hash=path;}
 
