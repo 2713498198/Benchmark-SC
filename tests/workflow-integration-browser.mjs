@@ -44,7 +44,7 @@ try{
   assert.match(await page.locator('[data-run-mode="offline"]').innerText(),/独立 CLI/);
   assert.equal(await page.locator('.nav a[href="#/offline"]').count(),0);
   assert.equal(await page.locator('.nav a[href="#/runner"]').count(),0);
-  assert.deepEqual(await page.locator('.execution-preview strong').allTextContents(),['Agent HTTP 服务','本地 Runner','Docker 沙箱']);
+  assert.deepEqual(await page.locator('.execution-preview strong').allTextContents(),['Agent HTTP 服务','本地 Runner']);
   assert.equal(await page.locator('.development-step').count(),4);
   assert.deepEqual(await page.locator('.development-step').evaluateAll(links=>links.map(link=>link.getAttribute('href'))),[
     '#/docs?tab=agent','#/datasets','#/docs?tab=report','#/docs?tab=report',
@@ -52,7 +52,7 @@ try{
 
   await go('/evaluate?new=1');
   assert.equal(await page.locator('[data-execution-source-fix="runner"]').getAttribute('href'),'#/runner');
-  assert.equal(await page.locator('[data-execution-source-fix="docker"]').getAttribute('href'),'#/readme?file=downloads%2Fevaluate%2FQUICKSTART.md');
+  assert.equal(await page.locator('[data-execution-source="docker"]').count(),0,'disabled server Docker is not advertised');
   const evaluationGuide=page.getByRole('link',{name:'查看开始测评使用教程'});
   await evaluationGuide.waitFor();
   assert.equal(await evaluationGuide.getAttribute('href'),'#/readme?file=downloads%2Fevaluate%2FQUICKSTART.md');
@@ -81,6 +81,12 @@ try{
   await page.locator('code').filter({hasText:'"adapter": "command"'}).waitFor();
   await page.getByRole('button',{name:'生成配对码'}).click();
   await page.locator('code').filter({hasText:'.\\cryptobench-runner.cmd pair'}).waitFor();
+  await page.locator('#runner-adapter').selectOption('docker');
+  await page.locator('#runner-docker-image').fill('fixture-agent:local');
+  assert.match(await page.locator('code').filter({hasText:'.\\cryptobench-runner.cmd pair'}).innerText(),/--docker-image fixture-agent:local/);
+  await go('/arena');
+  assert.equal(await page.locator('[data-duel="scope"]').inputValue(),'sample');
+  assert.deepEqual(await page.locator('[data-duel="scope"] option').evaluateAll(options=>options.map(option=>option.value)),['sample','full']);
 
   await go('/workspace');
   await page.locator('[data-logout]').click();

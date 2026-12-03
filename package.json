@@ -40,6 +40,7 @@
     "test:password-recovery": "node tests/password-recovery.mjs && node tests/password-recovery-browser.mjs",
     "test:password-recovery:integration": "node tests/run-password-recovery-integration.mjs",
     "test:custom-datasets": "node tests/custom-datasets-browser.mjs",
+    "test:accessibility": "node tests/accessibility-browser.mjs",
     "test:runner-command": "node tests/runner-command-adapter.mjs",
     "test:offline": "node tests/offline-runner.mjs",
     "test:offline:e2e": "node tests/offline-e2e.mjs",

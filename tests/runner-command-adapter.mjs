@@ -8,6 +8,7 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
 import {loadAgentProfiles,runCommand,validateCommandProfile} from '../runner/src/command-adapter.mjs';
+import {publicAgents} from '../runner/src/client.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const fixture = join(root, 'tests', 'fixtures', 'command-agent.mjs');
@@ -37,6 +38,14 @@ const base = {
   output: 'jsonl',
   timeoutSeconds: 5
 };
+
+const dockerAdvertisement = publicAgents({
+  agents: [{name: 'Docker Fixture', model: 'fixture-model', version: '1.0.0', adapter: 'http'}],
+  sandbox: {enabled: true, image: 'fixture-agent:local', imageId: 'sha256:fixture', dockerVersion: '29.9.2'}
+});
+assert.equal(dockerAdvertisement.sandbox.enabled, true);
+assert.equal(dockerAdvertisement.sandbox.image, 'fixture-agent:local');
+assert.equal(dockerAdvertisement.profiles[0].mode, 'docker');
 
 const profile = await validateCommandProfile({
   ...base,

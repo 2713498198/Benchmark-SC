@@ -33,6 +33,9 @@ try{
  testProcess=spawn(process.execPath,['tests/workflow-integration-browser.mjs'],{windowsHide:true,stdio:'inherit',env:{...process.env,TEST_ISOLATED:'1',TEST_URL:base,TEST_MAIL_OUTBOX:outbox}});
  const code=await new Promise((resolve,reject)=>{testProcess.once('error',reject);testProcess.once('exit',resolve);});
  assert.equal(code,0,'Real browser workflow failed');console.log('Isolated workflow server log: '+logPath);
+ const accessibilityProcess=spawn(process.execPath,['tests/accessibility-browser.mjs'],{windowsHide:true,stdio:'inherit',env:{...process.env,TEST_ISOLATED:'1',TEST_URL:base}});
+ const accessibilityCode=await new Promise((resolve,reject)=>{accessibilityProcess.once('error',reject);accessibilityProcess.once('exit',resolve);});
+ assert.equal(accessibilityCode,0,'Accessibility and execution-capability browser checks failed');
 }catch(error){console.error('Isolated server diagnostics: '+logPath);throw error;}
 finally{
  if(testProcess?.exitCode===null)testProcess.kill();

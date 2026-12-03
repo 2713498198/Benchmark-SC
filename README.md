@@ -210,7 +210,7 @@ npm run validate:v4-release
 
 只公开题干、附件及必要元数据；隐藏答案、参考解法和评分器不进入静态目录或 ZIP。
 
-本项目已实现服务端运行调度、真实 Agent 接入、Mini-SPN 服务端验证、Docker 沙箱执行来源、可信报告和密码找回流程。运行记录支持排队、运行、完成、失败、超时、取消、日志和重试；客户端提交的成绩不会覆盖服务端验证结果。CryptoBench-SC V4.2 已开放执行（`executionReady: true`），170 道题统一交由受控的发布版 judge 判分：103 道使用共享证据与最终答案规则，67 道使用专用验证器；8 道原人工复核题已改为自动检查，其中 121、129、130、149 的完整证明不计入完成率分母。私有套件需要按 [V4 部署说明](docs/v4-deployment.md) 配置 `CRYPTOBENCH_V4_SUITE_ROOT`，未配置时按未通过处理，不会生成伪造分数。发布合同校验使用 `npm run validate:v4-release`。
+本项目已实现服务端运行调度、真实 Agent 接入、Mini-SPN 服务端验证、可信报告和密码找回流程。服务器 Docker 沙箱仅在本机 sandbox 部署启用；公开生产部署继续使用 Agent HTTP 和 Local Runner，用户也可通过 Local Runner 在本人电脑上运行 Docker Agent。运行记录支持排队、运行、完成、失败、超时、取消、日志和重试；客户端提交的成绩不会覆盖服务端验证结果。CryptoBench-SC V4.2 已开放执行（`executionReady: true`），170 道题统一交由受控的发布版 judge 判分：103 道使用共享证据与最终答案规则，67 道使用专用验证器；8 道原人工复核题已改为自动检查，其中 121、129、130、149 的完整证明不计入完成率分母。私有套件需要按 [V4 部署说明](docs/v4-deployment.md) 配置 `CRYPTOBENCH_V4_SUITE_ROOT`，未配置时按未通过处理，不会生成伪造分数。发布合同校验使用 `npm run validate:v4-release`。
 
 公开附件会以 Base64 内容随执行请求下发，HTTP Agent、Runner 和 Docker Agent 不需要访问
 网站文件系统。工作区验证题会回收 `artifact.files` 和 `evidence`；Runner CLI Adapter
@@ -276,7 +276,7 @@ Windows 配置 QQ 发信可运行 `configure-mail.cmd`，在本机窗口输入�
 
 ## 本机 Agent 与模型网关
 
-通过 `start.cmd` 在本机启动网站后，可选择 Agent HTTP 服务或 Docker 沙箱进行测评。HTTP 地址中的 `localhost` 指运行网站后端的电脑。
+通过 `start.cmd` 在本机启动网站后，可选择 Agent HTTP 服务、Local Runner 或本机 sandbox 启用的服务器 Docker 沙箱。公开生产网站不启用服务器 Docker；Docker Agent 通过 Local Runner 在用户电脑上运行。HTTP 地址中的 `localhost` 指运行网站后端的电脑。
 
 Docker Agent 需要云模型时，在实际执行机器构建模型网关镜像，并由管理员配置供应商 HTTPS Base URL、模型白名单及可选的价格模型 ID 映射。使用 `CRYPTOBENCH_GATEWAY_ENABLED=true` 与 `CRYPTOBENCH_GATEWAY_PROVIDERS` JSON，或在管理员 YAML 中配置 `benchmark.gateway.providers`。用户 API Key 在发起运行时填写；不要写入 `.env`、供应商配置或报告。
 

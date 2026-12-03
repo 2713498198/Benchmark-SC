@@ -3,6 +3,7 @@ import {RunnerClient,publicAgents} from './client.mjs';
 import {analyze} from './agent.mjs';
 import {startSandbox,stopSandbox} from './docker.mjs';
 import {loadAgentProfiles,normalizeProfile,validateCommandProfile} from './command-adapter.mjs';
+import {dockerImageId,dockerVersion} from './offline/docker-process.mjs';
 import {readFile} from 'node:fs/promises';
 
 // Parse the small command line surface without adding a dependency to the Runner package.
@@ -30,7 +31,19 @@ async function pair(args){
  const serverUrl=String(args.url||'').replace(/\/$/,'');const pairingCode=String(args.token||'');
  if(!serverUrl||!pairingCode)throw new Error('pair 需要 --url <网站地址> 和 --token <配对码>');
  const profiles=await pairingProfiles(args);
- const config={serverUrl,runnerVersion:await packageVersion(),agent:profiles[0],agents:profiles,sandbox:{enabled:Boolean(args['docker-image']),image:String(args['docker-image']||'')}};
+ let sandbox={enabled:false,image:''};
+ if(args['docker-image']){
+  const image=String(args['docker-image']).trim();
+  if(!image)throw new Error('--docker-image 需要有效镜像名');
+  sandbox={
+   enabled:true,
+   image,
+   imageId:await dockerImageId(image),
+   dockerVersion:await dockerVersion()
+  };
+  console.log(`Docker Agent 检查通过：${image} · Engine ${sandbox.dockerVersion}`);
+ }
+ const config={serverUrl,runnerVersion:await packageVersion(),agent:profiles[0],agents:profiles,sandbox};
  const response=await rawRequest(serverUrl+'/api/runner/register',{method:'POST',body:JSON.stringify({pairingCode,displayName:String(args.name||'我的本地 Runner'),runnerVersion:config.runnerVersion,agents:publicAgents(config)})});
  config.runnerId=response.id;config.runnerToken=response.runnerToken;delete response.runnerToken;await saveConfig(config);
  console.log(`Runner 配对成功：${config.runnerId}`);console.log(`已配置 Agent：${profiles.map(profile=>`${profile.name} (${profile.model})`).join(', ')}`);console.log(`配置文件：${configPath}`);console.log('长 Token 和 Agent 命令配置只保存在本机配置文件中。');
@@ -150,6 +163,9 @@ function usage(){
 // Validate every local command profile without contacting the website or running a benchmark task.
 async function doctor(){
  const config=await loadConfig();
+ if(config.sandbox?.enabled){
+  console.log(`OK  Docker ${await dockerVersion()} · ${config.sandbox.image} · ${await dockerImageId(config.sandbox.image)}`);
+ }
  const profiles=Array.isArray(config.agents)&&config.agents.length?config.agents:[config.agent||{}];
  for(const profile of profiles){
   if(profile.adapter==='command'||profile.mode==='command'){

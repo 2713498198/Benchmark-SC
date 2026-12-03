@@ -21,5 +21,20 @@ export class RunnerClient{
 // Advertise only public metadata; endpoint and credentials stay on the local machine.
 export function publicAgents(config){
  const profiles=Array.isArray(config.agents)&&config.agents.length?config.agents:[config.agent||{}];
- return {profiles:profiles.map(item=>({name:item.name||'Local Agent',model:item.model||'unknown',version:item.version||'unknown',mode:item.mode||item.adapter||'local',adapter:item.adapter||'http'}))};
+ const sandbox=config.sandbox?.enabled?{
+   enabled:true,
+   image:String(config.sandbox.image||''),
+   imageId:config.sandbox.imageId||null,
+   dockerVersion:config.sandbox.dockerVersion||null
+ }: {enabled:false};
+ return {
+  profiles:profiles.map(item=>({
+   name:item.name||'Local Agent',
+   model:item.model||'unknown',
+   version:item.version||'unknown',
+   mode:config.sandbox?.enabled?'docker':item.mode||item.adapter||'local',
+   adapter:item.adapter||'http'
+  })),
+  sandbox
+ };
 }

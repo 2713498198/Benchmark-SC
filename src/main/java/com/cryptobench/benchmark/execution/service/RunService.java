@@ -212,6 +212,7 @@ public class RunService {
         ObjectNode result = mapper.createObjectNode();
         result.put("dockerEnabled", status.enabled());
         result.put("dockerAvailable", status.available());
+        result.put("state", !status.enabled() ? "disabled" : status.available() ? "available" : "unavailable");
         result.put("message", status.message());
         ArrayNode images = result.putArray("allowedImages");
         status.images().forEach(image -> {

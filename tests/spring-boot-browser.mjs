@@ -28,7 +28,7 @@ try{
   for(const route of ['/datasets','/tools','/leaderboard','/download','/docs'])await go(route);
   await go('/download');
   assert.equal(await page.locator('[data-download-tab]').count(),0);
-  assert.match(await page.locator('#main').innerText(),/Spring Boot/);
+  assert.match(await page.locator('#main').innerText(),/把测评环境带到你的电脑/);
   const downloadEvent=page.waitForEvent('download');
   await page.locator('[data-download="compose"]').click();
   await (await downloadEvent).saveAs(output+'/compose.yaml');

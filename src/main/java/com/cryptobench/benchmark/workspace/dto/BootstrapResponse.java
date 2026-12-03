@@ -15,5 +15,9 @@ import java.util.List;
  */
 public record BootstrapResponse(UserResponse user, List<ConnectionResponse> connections,
                                 List<ObjectNode> reports, List<ObjectNode> publicReports,
-                                List<ObjectNode> customDatasets) {
+                                List<ObjectNode> customDatasets,
+                                List<ExecutionSourceCapability> executionSources) {
+    /** Server-owned capability contract used by the browser to avoid advertising unavailable sources. */
+    public record ExecutionSourceCapability(String id, boolean supported, String state, String reason) {
+    }
 }

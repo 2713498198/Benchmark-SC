@@ -18,7 +18,14 @@ async function client(){
  const page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));
  return page;
 }
-async function post(page,path,body){const r=await page.request.post(base+path,{data:body});assert.ok(r.ok(),path+' '+r.status());return r.json();}
+async function post(page,path,body){
+ const csrfResponse=await page.request.get(base+'/api/auth/csrf');
+ assert.ok(csrfResponse.ok(),'/api/auth/csrf '+csrfResponse.status());
+ const csrf=await csrfResponse.json();
+ const r=await page.request.post(base+path,{data:body,headers:{[csrf.headerName]:csrf.token}});
+ assert.ok(r.ok(),path+' '+r.status());
+ return r.json();
+}
 async function go(page,route){await page.goto(base+'/#'+route);await page.waitForLoadState('networkidle');await page.waitForFunction(expected=>document.querySelector('#main')?.dataset.route===expected,route);await page.locator('#main h1').first().waitFor();}
 async function textContrast(page){return page.evaluate(()=>{
  const rgb=value=>value.match(/[\d.]+/g).map(Number);
